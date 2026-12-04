@@ -26,6 +26,7 @@ type Config struct {
 	SessionTTL       time.Duration
 	FFmpegPath       string
 	FFprobePath      string
+	ChromePath       string
 	MaxConcurrent    int
 	AllowPrivateNets bool
 	TrustProxy       bool
@@ -42,6 +43,7 @@ func Load() (*Config, error) {
 		DataDir:          getenv("GOLIVE_DATA_DIR", "data"),
 		FFmpegPath:       getenv("GOLIVE_FFMPEG", "ffmpeg"),
 		FFprobePath:      getenv("GOLIVE_FFPROBE", "ffprobe"),
+		ChromePath:       getenv("GOLIVE_CHROME_PATH", ""),
 		LogLevel:         getenv("GOLIVE_LOG_LEVEL", "info"),
 		SecureCookies:    getbool("GOLIVE_SECURE_COOKIES", false),
 		AllowPrivateNets: getbool("GOLIVE_ALLOW_PRIVATE_SOURCES", false),

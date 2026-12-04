@@ -41,6 +41,28 @@ func (s *Server) parseProbe(w http.ResponseWriter, r *http.Request) (*probeReque
 	return &in, src, true
 }
 
+func (s *Server) handleExtract(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		URL string `json:"url"`
+	}
+	if !s.decode(w, r, &in) {
+		return
+	}
+	ip := s.auth.ClientIP(r)
+	if ok, _ := s.probeLim.Allowed(ip); !ok {
+		s.fail(w, http.StatusTooManyRequests, "too many extraction requests, slow down")
+		return
+	}
+	s.probeLim.Fail(ip)
+	src, err := s.extract.Extract(r.Context(), in.URL, s.cfg.AllowPrivateNets)
+	if err != nil {
+		s.fail(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	s.audit(r, "tools.extract", media.RedactURL(src.URL))
+	s.json(w, http.StatusOK, map[string]string{"url": src.URL, "sourceType": src.Type})
+}
+
 func (s *Server) handleProbe(w http.ResponseWriter, r *http.Request) {
 	in, src, ok := s.parseProbe(w, r)
 	if !ok {

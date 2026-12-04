@@ -329,6 +329,11 @@ export const api = {
   streamLogs: (id: string) =>
     request<{ logs: LogLine[]; live: boolean }>(`/api/streams/${encodeURIComponent(id)}/logs`),
 
+  extract: (url: string) =>
+    request<{ url: string; sourceType: string }>("/api/tools/extract", {
+      method: "POST",
+      body: JSON.stringify({ url }),
+    }),
   probe: (url: string, type = "", sampleSeconds = 0) =>
     request<{ sourceType: string; result: ProbeResult }>("/api/tools/probe", {
       method: "POST",

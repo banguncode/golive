@@ -16,7 +16,7 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/golive ./cmd/golive
 
 FROM alpine:3.21
-RUN apk add --no-cache ffmpeg ca-certificates tzdata \
+RUN apk add --no-cache ffmpeg chromium ca-certificates tzdata \
   && addgroup -S golive && adduser -S -G golive golive \
   && mkdir -p /data && chown -R golive:golive /data
 COPY --from=builder /out/golive /usr/local/bin/golive
@@ -24,7 +24,8 @@ USER golive
 WORKDIR /data
 ENV GOLIVE_ADDR=:7474 \
     GOLIVE_ENV=production \
-    GOLIVE_DATA_DIR=/data
+    GOLIVE_DATA_DIR=/data \
+    GOLIVE_CHROME_PATH=/usr/bin/chromium-browser
 EXPOSE 7474
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

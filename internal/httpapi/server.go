@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -31,6 +32,7 @@ type Server struct {
 	relay    *relay.Manager
 	hub      *relay.Hub
 	prober   *media.Prober
+	extract  *media.Extractor
 	log      *slog.Logger
 	ui       fs.FS
 	started  time.Time
@@ -59,6 +61,7 @@ func New(d Deps) *Server {
 		cfg: d.Config, st: d.Store, auth: d.Auth, box: d.Box, relay: d.Relay, hub: d.Hub, log: d.Logger,
 		ui: d.UI, started: time.Now(), version: d.Version,
 		prober:   &media.Prober{FFprobe: d.Config.FFprobePath, FFmpeg: d.Config.FFmpegPath},
+		extract:  &media.Extractor{ChromePath: d.Config.ChromePath, UserDataDir: filepath.Join(d.Config.DataDir, "browser-profile")},
 		login:    auth.NewLimiter(5, 10*time.Minute, 15*time.Minute),
 		probeLim: auth.NewLimiter(20, time.Minute, time.Minute),
 		apiLim:   auth.NewLimiter(600, time.Minute, time.Minute),
@@ -108,6 +111,7 @@ func (s *Server) routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/streams/{id}/telemetry", req(s.handleTelemetry))
 	m.HandleFunc("GET /api/streams/{id}/logs", req(s.handleStreamLogs))
 
+	m.HandleFunc("POST /api/tools/extract", req(s.handleExtract))
 	m.HandleFunc("POST /api/tools/probe", req(s.handleProbe))
 	m.HandleFunc("POST /api/tools/loopback", req(s.handleLoopbackStart))
 	m.HandleFunc("DELETE /api/tools/loopback/{id}", req(s.handleLoopbackStop))

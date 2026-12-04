@@ -56,6 +56,7 @@ export function StreamsPage() {
   const [deleteTarget, setDeleteTarget] = useState<StreamRecord | null>(null);
   const [form, setForm] = useState<StreamInput>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const { telemetryByStream } = useEvents();
 
   const load = useCallback(async () => {
@@ -128,6 +129,20 @@ export function StreamsPage() {
       maxRestarts: s.maxRestarts,
     });
     setModalOpen(true);
+  };
+
+  const handleExtract = async () => {
+    if (!form.sourceUrl.trim()) return;
+    setExtracting(true);
+    setError("");
+    try {
+      const res = await api.extract(form.sourceUrl);
+      setForm((prev) => ({ ...prev, sourceUrl: res.url, sourceType: res.sourceType }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to extract stream URL");
+    } finally {
+      setExtracting(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -326,15 +341,25 @@ export function StreamsPage() {
 
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
-                    Source URL (HLS .m3u8, HTTP-FLV .flv, RTMP, or SRT)
+                    Source URL (HLS .m3u8, HTTP-FLV .flv, RTMP, SRT, or webpage link)
                   </label>
-                  <input
-                    required
-                    value={form.sourceUrl}
-                    onChange={(e) => setForm({ ...form, sourceUrl: e.target.value })}
-                    placeholder="https://example.com/live/index.m3u8"
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      required
+                      value={form.sourceUrl}
+                      onChange={(e) => setForm({ ...form, sourceUrl: e.target.value })}
+                      placeholder="https://id.shp.ee/... or https://example.com/live/index.m3u8"
+                      className="h-10 flex-1 rounded-[10px] border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={extracting || !form.sourceUrl.trim()}
+                      onClick={() => void handleExtract()}
+                    >
+                      {extracting ? t("common.extracting") : t("common.extractUrl")}
+                    </Button>
+                  </div>
                 </div>
 
                 <div>

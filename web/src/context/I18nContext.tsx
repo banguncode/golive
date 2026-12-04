@@ -44,6 +44,8 @@ const dictionaries = {
     "common.status": "Status",
     "common.loading": "Loading...",
     "common.selectOption": "Select option",
+    "common.extractUrl": "Extract URL",
+    "common.extracting": "Extracting...",
 
     "auth.signInTitle": "Sign In",
     "auth.signInDesc": "Enter your username and password to access the GoLive console.",
@@ -185,6 +187,8 @@ const dictionaries = {
     "common.status": "Status",
     "common.loading": "Memuat...",
     "common.selectOption": "Pilih opsi",
+    "common.extractUrl": "Ambil URL",
+    "common.extracting": "Mengambil...",
 
     "auth.signInTitle": "Masuk",
     "auth.signInDesc": "Masukkan nama pengguna dan kata sandi untuk mengakses konsol GoLive.",

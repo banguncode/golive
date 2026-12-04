@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rum/golive/internal/media"
 )
 
 type check struct {
@@ -59,9 +61,11 @@ func (s *Server) handleDiagnostics(w http.ResponseWriter, r *http.Request) {
 	dbErr := s.st.Ping(r.Context())
 	dbMs := time.Since(dbStart).Milliseconds()
 
+	chromePath := media.FindChrome(s.cfg.ChromePath)
 	checks := []check{
 		{"ffmpeg", caps.ffmpeg != "", orDash(caps.ffmpeg, "not found at "+s.cfg.FFmpegPath)},
 		{"ffprobe", caps.ffprobe != "", orDash(caps.ffprobe, "not found at "+s.cfg.FFprobePath)},
+		{"chromium", chromePath != "", orDash(chromePath, "not found (set GOLIVE_CHROME_PATH for URL extraction)")},
 		{"database", dbErr == nil, "ping " + time.Duration(dbMs*int64(time.Millisecond)).String()},
 		{"libx264 encoder", caps.encoders["libx264"], "required for re-encoding"},
 		{"aac encoder", caps.encoders["aac"], "required for audio re-encoding"},

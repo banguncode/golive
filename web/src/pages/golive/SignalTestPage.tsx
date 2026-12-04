@@ -27,6 +27,7 @@ export function SignalTestPage() {
   const [type, setType] = useState("");
   const [sampleSeconds, setSampleSeconds] = useState(3);
   const [probing, setProbing] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [error, setError] = useState("");
   const [sourceType, setSourceType] = useState("");
@@ -50,6 +51,21 @@ export function SignalTestPage() {
       }
     };
   }, []);
+
+  const handleExtract = async () => {
+    if (!url.trim()) return;
+    setError("");
+    setExtracting(true);
+    try {
+      const res = await api.extract(url);
+      setUrl(res.url);
+      setType(res.sourceType);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to extract stream URL");
+    } finally {
+      setExtracting(false);
+    }
+  };
 
   const runProbe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,13 +124,23 @@ export function SignalTestPage() {
             <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
               {t("signal.sourceUrl")}
             </label>
-            <input
-              required
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com/live/index.m3u8"
-              className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
-            />
+            <div className="flex gap-2">
+              <input
+                required
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://id.shp.ee/... or https://example.com/live/index.m3u8"
+                className="h-10 flex-1 rounded-[10px] border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={extracting || !url.trim()}
+                onClick={() => void handleExtract()}
+              >
+                {extracting ? t("common.extracting") : t("common.extractUrl")}
+              </Button>
+            </div>
           </div>
           <div className="md:col-span-2">
             <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">

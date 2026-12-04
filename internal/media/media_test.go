@@ -192,3 +192,23 @@ func TestProgressFeed(t *testing.T) {
 		t.Fatalf("unexpected progress %+v", p)
 	}
 }
+
+func TestMatchStreamURL(t *testing.T) {
+	cases := []struct {
+		url, ct, want string
+		ok            bool
+	}{
+		{"https://play-hw-las.livetech.shopee.co.id/live/id-live-3715098869338624-233210411.flv?cdnID=HUAWEI", "", TypeFLV, true},
+		{"https://pull-flv-f10-sg01.tiktokcdn.com/stage/stream-2138165168718217285_sd5cr.flv?sign=abc", "", TypeFLV, true},
+		{"https://cdn.example.com/live/master.m3u8?token=1", "", TypeHLS, true},
+		{"https://cdn.example.com/live/feed", "application/vnd.apple.mpegurl", TypeHLS, true},
+		{"https://cdn.example.com/live/chunk.ts", "video/mp2t", "", false},
+		{"https://id.shp.ee/XCghjSPp", "text/html", "", false},
+	}
+	for _, c := range cases {
+		got, ok := MatchStreamURL(c.url, c.ct)
+		if ok != c.ok || got != c.want {
+			t.Errorf("MatchStreamURL(%q, %q) = (%q, %v), want (%q, %v)", c.url, c.ct, got, ok, c.want, c.ok)
+		}
+	}
+}

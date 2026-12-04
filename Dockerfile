@@ -15,10 +15,14 @@ COPY --from=web /src/internal/webui/dist ./internal/webui/dist
 ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/golive ./cmd/golive
 
+FROM mwader/static-ffmpeg:8.0 AS ffmpeg
+
 FROM alpine:3.21
-RUN apk add --no-cache ffmpeg chromium ca-certificates tzdata \
+RUN apk add --no-cache chromium ca-certificates tzdata \
   && addgroup -S golive && adduser -S -G golive golive \
   && mkdir -p /data && chown -R golive:golive /data
+COPY --from=ffmpeg /ffmpeg /usr/local/bin/ffmpeg
+COPY --from=ffmpeg /ffprobe /usr/local/bin/ffprobe
 COPY --from=builder /out/golive /usr/local/bin/golive
 USER golive
 WORKDIR /data

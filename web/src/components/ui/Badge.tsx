@@ -48,10 +48,10 @@ export function Badge({
   className = "",
 }: BadgeProps) {
   const palette = variant === "solid" ? solidMap[color] : variant === "ghost" ? ghostMap[color] : lightMap[color];
-  const sizing = size === "sm" ? "px-2 py-0.5 text-theme-xs" : "px-2.5 py-0.5 text-sm";
+  const sizing = size === "sm" ? "h-5.5 px-2 py-0.5 text-xs" : "h-6 px-2.5 py-0.5 text-xs";
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1 rounded-full font-medium whitespace-nowrap ${palette} ${sizing} ${className}`}
+      className={`inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded-lg font-medium whitespace-nowrap select-none ${palette} ${sizing} ${className}`}
     >
       {startIcon}
       {children}

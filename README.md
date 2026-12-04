@@ -12,14 +12,15 @@ GoLive is a self-hosted, multi-user live stream relay platform written in Go wit
 6. Real-time encoder relay telemetry: live FPS, output bitrate, encode speed, dropped and duplicated frames, bytes transferred, uptime, restart count, and health status pushed over Server-Sent Events (SSE).
 7. Signal test probe: inspect source reachability, startup latency, container format, elementary video/audio codecs, optional decode throughput sampling, and compatibility warnings.
 8. Logs and diagnostics: live and persisted redacted process logs, FFmpeg/FFprobe/encoder capability checks, database latency, and Go runtime metrics.
-9. Multi-user RBAC and security: bcrypt password hashing, server-side SQLite sessions, CSRF protection, login lockout rate limiting, AES-256-GCM encryption for stream keys at rest, and security audit logging.
+9. Multi-user RBAC and security: bcrypt password hashing, server-side PostgreSQL sessions, CSRF protection, login lockout rate limiting, AES-256-GCM encryption for stream keys at rest, and security audit logging.
 10. Single-binary deployment: compiled React assets and Outfit fonts are embedded directly into the Go binary via `embed.FS`.
 
 ## Prerequisites
 
-1. Go 1.25+ (tested on Go 1.27)
+1. Go 1.27+
 2. Node.js 22+ and npm
-3. FFmpeg and FFprobe available in `PATH`
+3. PostgreSQL 15+ (or use the included `docker-compose.yml`)
+4. FFmpeg and FFprobe available in `PATH`
 
 ## Quick Start (Local Development)
 
@@ -69,7 +70,8 @@ All settings are loaded from environment variables. See `.env.example` for the c
 | :--- | :--- | :--- |
 | `GOLIVE_ADDR` | `:7474` | HTTP listen address |
 | `GOLIVE_ENV` | `development` | `development` or `production` |
-| `GOLIVE_DATA_DIR` | `data` | Base directory for SQLite DB, uploads, and loopback files |
+| `GOLIVE_DATA_DIR` | `data` | Base directory for uploaded avatars, BGM files, and loopback segments |
+| `GOLIVE_DATABASE_URL` | `postgres://golive:golive@localhost:5432/golive?sslmode=disable` | PostgreSQL connection URL |
 | `GOLIVE_SECRET` | auto (dev only) | Required in production. 64 hex chars (32 bytes) for AES-256-GCM |
 | `GOLIVE_MAX_STREAMS` | `8` | Maximum concurrent FFmpeg relay and loopback processes |
 | `GOLIVE_SECURE_COOKIES` | `false` | Set `true` behind HTTPS to set Secure cookies and HSTS |

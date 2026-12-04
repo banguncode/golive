@@ -1,45 +1,48 @@
-// Package store provides SQLite persistence for golive.
+// Package store provides PostgreSQL persistence for golive.
 package store
 
 import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
 	"time"
 
-	_ "modernc.org/sqlite"
+	"github.com/jackc/pgx/v5/pgconn"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 //go:embed migrations/*.sql
 var migrationFS embed.FS
 
-// Store wraps the database handle and exposes typed queries.
+// Store wraps the PostgreSQL handle and exposes typed queries.
 type Store struct {
 	db *sql.DB
 }
 
-// Open opens the database, applies pragmas and runs pending migrations.
-func Open(path string) (*Store, error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return nil, fmt.Errorf("create db dir: %w", err)
+// Open connects to PostgreSQL, verifies connectivity, and runs pending migrations.
+func Open(dsn string) (*Store, error) {
+	if dsn == "" {
+		return nil, errors.New("store: GOLIVE_DATABASE_URL is required")
 	}
-	dsn := "file:" + filepath.ToSlash(path) +
-		"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
-	db, err := sql.Open("sqlite", dsn)
+	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(8)
-	db.SetMaxIdleConns(4)
-	if err := db.Ping(); err != nil {
+	db.SetMaxOpenConns(20)
+	db.SetMaxIdleConns(5)
+	db.SetConnMaxLifetime(30 * time.Minute)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
+		db.Close()
 		return nil, err
 	}
 	s := &Store{db: db}
-	if err := s.migrate(context.Background()); err != nil {
+	if err := s.migrate(ctx); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -54,7 +57,7 @@ func (s *Store) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }
 
 func (s *Store) migrate(ctx context.Context) error {
 	if _, err := s.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
-		version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`); err != nil {
+		version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`); err != nil {
 		return err
 	}
 	entries, err := migrationFS.ReadDir("migrations")
@@ -68,7 +71,7 @@ func (s *Store) migrate(ctx context.Context) error {
 	sort.Strings(names)
 	for _, name := range names {
 		var n int
-		if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM schema_migrations WHERE version = ?`, name).Scan(&n); err != nil {
+		if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM schema_migrations WHERE version = $1`, name).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {
@@ -86,7 +89,7 @@ func (s *Store) migrate(ctx context.Context) error {
 			tx.Rollback()
 			return fmt.Errorf("migration %s: %w", name, err)
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`, name, Now()); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migrations (version, applied_at) VALUES ($1, $2)`, name, time.Now().UTC()); err != nil {
 			tx.Rollback()
 			return err
 		}
@@ -97,12 +100,22 @@ func (s *Store) migrate(ctx context.Context) error {
 	return nil
 }
 
-// Now returns the current UTC time formatted for storage.
+// Now returns the current UTC time formatted as RFC3339Nano.
 func Now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 
-func boolInt(b bool) int {
-	if b {
-		return 1
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+func fmtTime(t time.Time) string {
+	return t.UTC().Format(time.RFC3339Nano)
+}
+
+func fmtNullTime(nt sql.NullTime) *string {
+	if !nt.Valid {
+		return nil
 	}
-	return 0
+	s := nt.Time.UTC().Format(time.RFC3339Nano)
+	return &s
 }

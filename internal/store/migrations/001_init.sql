@@ -1,13 +1,14 @@
 CREATE TABLE users (
     id            TEXT PRIMARY KEY,
-    username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    username      TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     avatar_path   TEXT NOT NULL DEFAULT '',
     role          TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
     status        TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
-    created_at    TEXT NOT NULL,
-    updated_at    TEXT NOT NULL
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE UNIQUE INDEX idx_users_username_lower ON users (LOWER(username));
 
 CREATE TABLE sessions (
     token_hash  TEXT PRIMARY KEY,
@@ -15,8 +16,8 @@ CREATE TABLE sessions (
     csrf_token  TEXT NOT NULL,
     ip          TEXT NOT NULL DEFAULT '',
     user_agent  TEXT NOT NULL DEFAULT '',
-    created_at  TEXT NOT NULL,
-    expires_at  TEXT NOT NULL
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at  TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX idx_sessions_user ON sessions(user_id);
 CREATE INDEX idx_sessions_expiry ON sessions(expires_at);
@@ -40,17 +41,17 @@ CREATE TABLE streams (
     audio_codec       TEXT NOT NULL DEFAULT 'aac',
     preset            TEXT NOT NULL DEFAULT 'veryfast',
     bgm_file          TEXT NOT NULL DEFAULT '',
-    bgm_volume        REAL NOT NULL DEFAULT 1.0,
-    mute_source_audio INTEGER NOT NULL DEFAULT 0,
-    loopback          INTEGER NOT NULL DEFAULT 0,
-    auto_restart      INTEGER NOT NULL DEFAULT 1,
+    bgm_volume        DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+    mute_source_audio BOOLEAN NOT NULL DEFAULT FALSE,
+    loopback          BOOLEAN NOT NULL DEFAULT FALSE,
+    auto_restart      BOOLEAN NOT NULL DEFAULT TRUE,
     max_restarts      INTEGER NOT NULL DEFAULT 5,
     status            TEXT NOT NULL DEFAULT 'offline',
     last_error        TEXT NOT NULL DEFAULT '',
-    started_at        TEXT,
-    ended_at          TEXT,
-    created_at        TEXT NOT NULL,
-    updated_at        TEXT NOT NULL
+    started_at        TIMESTAMPTZ,
+    ended_at          TIMESTAMPTZ,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_streams_user ON streams(user_id);
 CREATE INDEX idx_streams_status ON streams(status);
@@ -65,33 +66,33 @@ CREATE TABLE stream_history (
     resolution    TEXT NOT NULL DEFAULT '',
     fps           INTEGER NOT NULL DEFAULT 0,
     video_bitrate TEXT NOT NULL DEFAULT '',
-    started_at    TEXT NOT NULL,
-    ended_at      TEXT NOT NULL,
+    started_at    TIMESTAMPTZ NOT NULL,
+    ended_at      TIMESTAMPTZ NOT NULL,
     duration_sec  INTEGER NOT NULL DEFAULT 0,
     restarts      INTEGER NOT NULL DEFAULT 0,
     exit_reason   TEXT NOT NULL DEFAULT '',
-    created_at    TEXT NOT NULL
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_history_user ON stream_history(user_id, started_at DESC);
 
 CREATE TABLE event_logs (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    id        BIGSERIAL PRIMARY KEY,
     stream_id TEXT,
     user_id   TEXT,
     level     TEXT NOT NULL,
     source    TEXT NOT NULL DEFAULT 'app',
     message   TEXT NOT NULL,
-    ts        TEXT NOT NULL
+    ts        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_logs_stream ON event_logs(stream_id, id DESC);
 CREATE INDEX idx_logs_ts ON event_logs(ts);
 
 CREATE TABLE audit_log (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    id        BIGSERIAL PRIMARY KEY,
     user_id   TEXT,
     action    TEXT NOT NULL,
     target    TEXT NOT NULL DEFAULT '',
     ip        TEXT NOT NULL DEFAULT '',
-    ts        TEXT NOT NULL
+    ts        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_audit_ts ON audit_log(ts DESC);

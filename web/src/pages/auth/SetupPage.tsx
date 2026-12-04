@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/context/I18nContext";
 import { AuthLayout } from "@/pages/auth/AuthLayout";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 
 export function SetupPage() {
   const { setup } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -36,19 +38,18 @@ export function SetupPage() {
     <AuthLayout>
       <div className="mb-8">
         <h1 className="mb-2 text-title-sm font-semibold text-gray-800 sm:text-title-md dark:text-white/90">
-          Initial Administrator Setup
+          {t("auth.setupTitle")}
         </h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Create the first administrator account. Password requires at least 10 characters with uppercase, lowercase,
-          and a digit.
-        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t("auth.setupDesc")}</p>
       </div>
 
       {error && <Alert variant="error" title="Setup Error" message={error} className="mb-5" />}
 
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Username</label>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t("auth.username")}
+          </label>
           <input
             type="text"
             required
@@ -62,33 +63,37 @@ export function SetupPage() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t("auth.password")}
+          </label>
           <input
             type="password"
             required
             minLength={10}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter a strong password"
+            placeholder={t("auth.password")}
             className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Confirm Password</label>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t("auth.confirmPassword")}
+          </label>
           <input
             type="password"
             required
             minLength={10}
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            placeholder="Re-enter password"
+            placeholder={t("auth.confirmPassword")}
             className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
           />
         </div>
 
         <Button type="submit" disabled={busy} className="w-full">
-          {busy ? "Creating account..." : "Create Administrator Account"}
+          {busy ? t("auth.creating") : t("auth.createAdmin")}
         </Button>
       </form>
     </AuthLayout>

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { ApexOptions } from "apexcharts";
 import { api, type LogLine, type StreamRecord, type Telemetry, type TelemetrySample } from "@/lib/api";
 import { useEvents } from "@/context/EventsContext";
+import { useI18n } from "@/context/I18nContext";
 import { formatBitrate, formatBytes, formatDuration, statusColor } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
@@ -10,8 +11,10 @@ import { ApexChart } from "@/components/common/ApexChart";
 import { HlsPlayer } from "@/components/common/HlsPlayer";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 export function TelemetryPage() {
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const [streams, setStreams] = useState<StreamRecord[]>([]);
   const [selectedId, setSelectedId] = useState(params.get("stream") || "");
@@ -106,23 +109,18 @@ export function TelemetryPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Encoder Telemetry" />
+      <PageBreadcrumb title={t("telemetry.title")} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Channel</label>
-          <select
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("telemetry.channel")}</label>
+          <SelectDropdown
             value={selectedId}
-            onChange={(e) => onSelect(e.target.value)}
-            className="h-10 min-w-64 rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-          >
-            {streams.length === 0 && <option value="">No streams configured</option>}
-            {streams.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title} ({s.platform})
-              </option>
-            ))}
-          </select>
+            onChange={onSelect}
+            placeholder="No streams configured"
+            className="min-w-64"
+            options={streams.map((s) => ({ label: `${s.title} (${s.platform})`, value: s.id }))}
+          />
           {tel && (
             <>
               <Badge color={statusColor(tel.status)}>{tel.status}</Badge>
@@ -134,15 +132,15 @@ export function TelemetryPage() {
           <div className="flex items-center gap-2">
             {running ? (
               <Button size="sm" variant="danger" onClick={() => void api.stopStream(selectedId).then(() => loadSelected(selectedId))}>
-                Stop Relay
+                {t("telemetry.stopRelay")}
               </Button>
             ) : (
               <Button size="sm" variant="primary" onClick={() => void api.startStream(selectedId).then(() => loadSelected(selectedId))}>
-                Start Relay
+                {t("telemetry.startRelay")}
               </Button>
             )}
             <Button size="sm" variant="outline" onClick={() => void loadSelected(selectedId)}>
-              Refresh
+              {t("common.refresh")}
             </Button>
           </div>
         )}

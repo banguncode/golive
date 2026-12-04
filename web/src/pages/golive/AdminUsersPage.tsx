@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type AuditEntry, type User } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/context/I18nContext";
 import { formatTimestamp, statusColor } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
@@ -8,9 +9,11 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
+  const { t } = useI18n();
   const [users, setUsers] = useState<User[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [username, setUsername] = useState("");
@@ -83,46 +86,46 @@ export function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Users & Audit Log" />
+      <PageBreadcrumb title={t("admin.title")} />
 
       {error && <Alert variant="error" title="Admin Error" message={error} />}
 
-      <ComponentCard title="Create User">
+      <ComponentCard title={t("admin.createUser")}>
         <form onSubmit={onCreate} className="grid grid-cols-1 gap-4 md:grid-cols-12">
           <div className="md:col-span-4">
-            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Username</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{t("auth.username")}</label>
             <input
               required
               minLength={3}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
+              className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
             />
           </div>
           <div className="md:col-span-4">
-            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Password</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{t("auth.password")}</label>
             <input
               type="password"
               required
               minLength={10}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
+              className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Role</label>
-            <select
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{t("admin.role")}</label>
+            <SelectDropdown
               value={role}
-              onChange={(e) => setRole(e.target.value as "user" | "admin")}
-              className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-            >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-            </select>
+              onChange={(v) => setRole(v as "user" | "admin")}
+              options={[
+                { label: "User", value: "user" },
+                { label: "Admin", value: "admin" },
+              ]}
+            />
           </div>
           <div className="flex items-end md:col-span-2">
-            <Button type="submit" className="w-full">Add User</Button>
+            <Button type="submit" className="w-full">{t("admin.addUser")}</Button>
           </div>
         </form>
       </ComponentCard>

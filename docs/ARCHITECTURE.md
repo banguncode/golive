@@ -11,7 +11,7 @@ internal/media/      Source/destination validation, FFmpeg arg builder, ffprobe 
 internal/platform/   Streaming platform presets and encoder option catalog
 internal/relay/      FFmpeg process supervisor, watchdog, auto-restart, telemetry ring, pub/sub hub
 internal/secret/     AES-256-GCM encryption and masking for stream keys
-internal/store/      Pure-Go SQLite persistence (WAL mode) and embedded SQL migrations
+internal/store/      PostgreSQL persistence (pgx/v5) and embedded SQL migrations
 internal/webui/      go:embed wrapper for compiled React assets
 web/                 React + TypeScript + Tailwind CSS v4 (TailAdmin) frontend
 docs/                Technical documentation

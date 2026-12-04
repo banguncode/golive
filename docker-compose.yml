@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: golive-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-golive}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-golive}"
+      POSTGRES_DB: "${POSTGRES_DB:-golive}"
+    ports:
+      - "5432:5432"
+    volumes:
+      - golive_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-golive} -d ${POSTGRES_DB:-golive}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   golive:
     build:
       context: .
@@ -6,12 +24,16 @@ services:
     image: golive:latest
     container_name: golive
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "7474:7474"
     environment:
       GOLIVE_ADDR: ":7474"
       GOLIVE_ENV: "production"
       GOLIVE_DATA_DIR: "/data"
+      GOLIVE_DATABASE_URL: "postgres://${POSTGRES_USER:-golive}:${POSTGRES_PASSWORD:-golive}@postgres:5432/${POSTGRES_DB:-golive}?sslmode=disable"
       GOLIVE_SECRET: "${GOLIVE_SECRET:?set a 64-char hex secret}"
       GOLIVE_MAX_STREAMS: "${GOLIVE_MAX_STREAMS:-8}"
       GOLIVE_SECURE_COOKIES: "${GOLIVE_SECURE_COOKIES:-false}"
@@ -21,4 +43,5 @@ services:
       - golive_data:/data
 
 volumes:
+  golive_pgdata:
   golive_data:

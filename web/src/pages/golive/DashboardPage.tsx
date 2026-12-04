@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { ApexOptions } from "apexcharts";
 import { api, type DashboardData, type Telemetry } from "@/lib/api";
 import { useEvents } from "@/context/EventsContext";
+import { useI18n } from "@/context/I18nContext";
 import { formatBitrate, formatBytes, formatDuration, formatTimestamp, statusColor } from "@/lib/format";
 import { ApexChart } from "@/components/common/ApexChart";
 import { ComponentCard } from "@/components/common/ComponentCard";
@@ -11,6 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
 export function DashboardPage() {
+  const { t } = useI18n();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
   const [bitrateHistory, setBitrateHistory] = useState<{ t: string; kbps: number }[]>([]);
@@ -98,17 +100,15 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-gray-800 dark:text-white/90">Broadcast Overview</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Real-time relay capacity, aggregate output bitrate, and active encoder telemetry.
-          </p>
+          <h1 className="text-xl font-semibold text-gray-800 dark:text-white/90">{t("dashboard.title")}</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("dashboard.subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Link to="/signal-test">
-            <Button variant="outline" size="sm">Signal Test</Button>
+            <Button variant="outline" size="sm">{t("nav.signalTest")}</Button>
           </Link>
           <Link to="/streams">
-            <Button variant="primary" size="sm">Manage Streams</Button>
+            <Button variant="primary" size="sm">{t("dashboard.manageStreams")}</Button>
           </Link>
         </div>
       </div>
@@ -117,7 +117,7 @@ export function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Configured Streams</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("dashboard.configuredStreams")}</p>
           <div className="mt-3 flex items-end justify-between">
             <h4 className="text-title-sm font-bold text-gray-800 dark:text-white/90">{data?.totalStreams ?? 0}</h4>
             <Badge color="primary" size="sm">{activeList.length} live</Badge>
@@ -125,7 +125,7 @@ export function DashboardPage() {
         </div>
 
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Aggregate Output Bitrate</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("dashboard.aggregateBitrate")}</p>
           <div className="mt-3 flex items-end justify-between">
             <h4 className="text-title-sm font-bold text-gray-800 dark:text-white/90">
               {formatBitrate(liveTotalBitrate)}
@@ -135,15 +135,15 @@ export function DashboardPage() {
         </div>
 
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Completed Sessions</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("dashboard.completedSessions")}</p>
           <div className="mt-3 flex items-end justify-between">
             <h4 className="text-title-sm font-bold text-gray-800 dark:text-white/90">{data?.totalSessions ?? 0}</h4>
-            <Badge color="info" size="sm">History</Badge>
+            <Badge color="info" size="sm">{t("nav.history")}</Badge>
           </div>
         </div>
 
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Total Broadcast Time</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("dashboard.totalTime")}</p>
           <div className="mt-3 flex items-end justify-between">
             <h4 className="text-title-sm font-bold text-gray-800 dark:text-white/90">
               {formatDuration(data?.totalSeconds ?? 0)}

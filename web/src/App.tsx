@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { I18nProvider } from "@/context/I18nContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { EventsProvider } from "@/context/EventsContext";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -8,7 +9,6 @@ import { SetupPage } from "@/pages/auth/SetupPage";
 import { DashboardPage } from "@/pages/golive/DashboardPage";
 import { StreamsPage } from "@/pages/golive/StreamsPage";
 import { TelemetryPage } from "@/pages/golive/TelemetryPage";
-import { LoopbackPage } from "@/pages/golive/LoopbackPage";
 import { SignalTestPage } from "@/pages/golive/SignalTestPage";
 import { LogsDiagnosticsPage } from "@/pages/golive/LogsDiagnosticsPage";
 import { HistoryPage } from "@/pages/golive/HistoryPage";
@@ -52,8 +52,8 @@ function AppRoutes() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/streams" element={<StreamsPage />} />
         <Route path="/telemetry" element={<TelemetryPage />} />
-        <Route path="/loopback" element={<LoopbackPage />} />
         <Route path="/signal-test" element={<SignalTestPage />} />
+        <Route path="/loopback" element={<Navigate to="/signal-test" replace />} />
         <Route path="/diagnostics" element={<LogsDiagnosticsPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/bgm" element={<BgmLibraryPage />} />
@@ -70,13 +70,15 @@ function AppRoutes() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <EventsProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </EventsProvider>
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <EventsProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </EventsProvider>
+        </AuthProvider>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useEvents } from "@/context/EventsContext";
+import { useI18n } from "@/context/I18nContext";
 import { useTheme } from "@/context/ThemeContext";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -13,6 +14,7 @@ interface HeaderProps {
 export function Header({ onToggleSidebar }: HeaderProps) {
   const { user, logout } = useAuth();
   const { darkMode, toggleDarkMode } = useTheme();
+  const { lang, setLang, t } = useI18n();
   const { connected, recentLogs, clearRecentLogs } = useEvents();
   const navigate = useNavigate();
 
@@ -38,8 +40,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
     if (!q) return;
     if (q.includes("stream")) navigate("/streams");
     else if (q.includes("tel")) navigate("/telemetry");
-    else if (q.includes("loop") || q.includes("hls")) navigate("/loopback");
-    else if (q.includes("sig") || q.includes("probe")) navigate("/signal-test");
+    else if (q.includes("loop") || q.includes("hls") || q.includes("sig") || q.includes("probe")) navigate("/signal-test");
     else if (q.includes("log") || q.includes("diag")) navigate("/diagnostics");
     else if (q.includes("hist")) navigate("/history");
     else if (q.includes("bgm") || q.includes("audio")) navigate("/bgm");
@@ -85,7 +86,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search streams or jump to page..."
+                placeholder={t("header.searchPlaceholder")}
                 className="h-full flex-1 border-0 bg-transparent px-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-0 focus:outline-hidden dark:text-white/90 dark:placeholder:text-white/30"
               />
               <span className="me-3 rounded-lg border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-xs font-medium text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400">
@@ -97,8 +98,33 @@ export function Header({ onToggleSidebar }: HeaderProps) {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <Badge color={connected ? "success" : "gray"} size="sm" className="hidden sm:inline-flex">
-            {connected ? "SSE Live" : "SSE Offline"}
+            {connected ? t("header.sseLive") : t("header.sseOffline")}
           </Badge>
+
+          <div className="inline-flex h-10 items-center rounded-full border border-gray-200 bg-gray-50 p-1 lg:h-11 dark:border-gray-800 dark:bg-gray-900">
+            <button
+              type="button"
+              onClick={() => setLang("en")}
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                lang === "en"
+                  ? "bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white"
+                  : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang("id")}
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                lang === "id"
+                  ? "bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white"
+                  : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
+              }`}
+            >
+              ID
+            </button>
+          </div>
 
           <button
             type="button"
@@ -139,20 +165,14 @@ export function Header({ onToggleSidebar }: HeaderProps) {
             {notifOpen && (
               <div className="absolute right-0 mt-3 w-80 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg sm:w-96 dark:border-gray-800 dark:bg-gray-dark">
                 <div className="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
-                  <span className="text-sm font-semibold text-gray-800 dark:text-white">Live Events</span>
-                  <button
-                    type="button"
-                    onClick={clearRecentLogs}
-                    className="text-xs text-brand-500 hover:underline"
-                  >
-                    Clear
+                  <span className="text-sm font-semibold text-gray-800 dark:text-white">{t("header.liveEvents")}</span>
+                  <button type="button" onClick={clearRecentLogs} className="text-xs text-brand-500 hover:underline">
+                    {t("header.clear")}
                   </button>
                 </div>
                 <div className="max-h-72 space-y-2 overflow-y-auto">
                   {recentLogs.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-gray-500 dark:text-gray-400">
-                      No recent relay events.
-                    </p>
+                    <p className="py-6 text-center text-xs text-gray-500 dark:text-gray-400">{t("header.noEvents")}</p>
                   ) : (
                     recentLogs.slice(0, 10).map((item, idx) => (
                       <div key={idx} className="rounded-lg bg-gray-50 p-2.5 text-xs dark:bg-white/[0.03]">
@@ -170,7 +190,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                   onClick={() => setNotifOpen(false)}
                   className="mt-2 block rounded-lg border border-gray-200 py-2 text-center text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.04]"
                 >
-                  Open Logs & Diagnostics
+                  {t("header.openLogs")}
                 </Link>
               </div>
             )}
@@ -193,10 +213,12 @@ export function Header({ onToggleSidebar }: HeaderProps) {
             </button>
 
             {userOpen && (
-              <div className="absolute right-0 mt-3 w-56 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark">
+              <div className="absolute right-0 mt-3 w-52 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark">
                 <div className="border-b border-gray-100 px-2 pb-2.5 dark:border-gray-800">
                   <p className="text-sm font-semibold text-gray-800 dark:text-white">{user?.username}</p>
-                  <p className="text-xs text-gray-500 capitalize dark:text-gray-400">{user?.role} account</p>
+                  <p className="text-xs text-gray-500 capitalize dark:text-gray-400">
+                    {user?.role} {t("header.account")}
+                  </p>
                 </div>
                 <div className="mt-2 flex flex-col gap-1">
                   <Link
@@ -204,17 +226,8 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                     onClick={() => setUserOpen(false)}
                     className="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
                   >
-                    Profile & Security
+                    {t("nav.profile")}
                   </Link>
-                  {user?.role === "admin" && (
-                    <Link
-                      to="/admin/users"
-                      onClick={() => setUserOpen(false)}
-                      className="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
-                    >
-                      Users & Audit Log
-                    </Link>
-                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -223,7 +236,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                     }}
                     className="rounded-lg px-3 py-2 text-left text-sm text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10"
                   >
-                    Sign Out
+                    {t("nav.signOut")}
                   </button>
                 </div>
               </div>

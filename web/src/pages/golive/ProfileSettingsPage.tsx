@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/context/I18nContext";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
 import { Alert } from "@/components/ui/Alert";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 
 export function ProfileSettingsPage() {
   const { user, setUser } = useAuth();
+  const { t } = useI18n();
   const [username, setUsername] = useState(user?.username || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -74,7 +76,7 @@ export function ProfileSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Profile" />
+      <PageBreadcrumb title={t("profile.title")} />
 
       {error && <Alert variant="error" title="Error" message={error} />}
       {message && <Alert variant="success" title="Saved" message={message} />}
@@ -92,65 +94,65 @@ export function ProfileSettingsPage() {
             </div>
           </div>
           <label className="inline-flex cursor-pointer items-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.04]">
-            Upload Avatar
+            {t("profile.uploadAvatar")}
             <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={onAvatar} className="hidden" />
           </label>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <ComponentCard title="Personal Information">
+        <ComponentCard title={t("profile.personalInfo")}>
           <form onSubmit={onSaveProfile} className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Username</label>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{t("auth.username")}</label>
               <input
                 required
                 minLength={3}
                 maxLength={32}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
+                className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
               />
             </div>
-            <Button type="submit" disabled={busy}>Save Username</Button>
+            <Button type="submit" disabled={busy}>{t("profile.saveUsername")}</Button>
           </form>
         </ComponentCard>
 
-        <ComponentCard title="Security & Password">
+        <ComponentCard title={t("profile.security")}>
           <form onSubmit={onPassword} className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Current Password</label>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{t("profile.currentPassword")}</label>
               <input
                 type="password"
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
+                className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">New Password</label>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{t("profile.newPassword")}</label>
               <input
                 type="password"
                 required
                 minLength={10}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
+                className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Confirm New Password</label>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{t("profile.confirmNewPassword")}</label>
               <input
                 type="password"
                 required
                 minLength={10}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
+                className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
               />
             </div>
-            <Button type="submit" disabled={busy}>Change Password</Button>
+            <Button type="submit" disabled={busy}>{t("profile.changePassword")}</Button>
           </form>
         </ComponentCard>
       </div>

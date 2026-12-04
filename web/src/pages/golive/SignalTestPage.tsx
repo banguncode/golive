@@ -1,25 +1,55 @@
-import { useState } from "react";
-import { api, type ProbeResult } from "@/lib/api";
-import { formatBitrate } from "@/lib/format";
+import { useEffect, useState } from "react";
+import { api, type ProbeResult, type Telemetry } from "@/lib/api";
+import { useEvents } from "@/context/EventsContext";
+import { useI18n } from "@/context/I18nContext";
+import { formatBitrate, formatBytes, formatDuration, statusColor } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
+import { HlsPlayer } from "@/components/common/HlsPlayer";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
+
+const protocolOptions = [
+  { label: "Auto-detect", value: "" },
+  { label: "HLS (.m3u8)", value: "hls" },
+  { label: "HTTP-FLV (.flv)", value: "flv" },
+  { label: "RTMP", value: "rtmp" },
+  { label: "SRT", value: "srt" },
+];
 
 export function SignalTestPage() {
+  const { t } = useI18n();
+  const { telemetryByStream, recentLogs } = useEvents();
+
   const [url, setUrl] = useState("");
   const [type, setType] = useState("");
   const [sampleSeconds, setSampleSeconds] = useState(3);
-  const [busy, setBusy] = useState(false);
+  const [probing, setProbing] = useState(false);
+  const [previewBusy, setPreviewBusy] = useState(false);
   const [error, setError] = useState("");
   const [sourceType, setSourceType] = useState("");
   const [result, setResult] = useState<ProbeResult | null>(null);
 
+  const [sessionId, setSessionId] = useState("");
+  const [playlist, setPlaylist] = useState("");
+
+  const live: Telemetry | undefined = sessionId ? telemetryByStream[sessionId] : undefined;
+  const sessionLogs = recentLogs.filter((l) => l.streamId === sessionId);
+
+  useEffect(() => {
+    return () => {
+      if (sessionId) {
+        void api.stopLoopback(sessionId).catch(() => {});
+      }
+    };
+  }, [sessionId]);
+
   const runProbe = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setBusy(true);
+    setProbing(true);
     try {
       const res = await api.probe(url, type, sampleSeconds);
       setSourceType(res.sourceType);
@@ -28,63 +58,154 @@ export function SignalTestPage() {
       setError(err instanceof Error ? err.message : "Signal test failed");
       setResult(null);
     } finally {
-      setBusy(false);
+      setProbing(false);
+    }
+  };
+
+  const togglePreview = async () => {
+    setError("");
+    if (sessionId) {
+      setPreviewBusy(true);
+      try {
+        await api.stopLoopback(sessionId);
+      } finally {
+        setSessionId("");
+        setPlaylist("");
+        setPreviewBusy(false);
+      }
+      return;
+    }
+    if (!url.trim()) {
+      setError("Source URL is required");
+      return;
+    }
+    setPreviewBusy(true);
+    try {
+      const res = await api.startLoopback(url, type);
+      setSessionId(res.id);
+      setPlaylist(res.playlist);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to start local preview");
+    } finally {
+      setPreviewBusy(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Signal Test" />
+      <PageBreadcrumb title={t("signal.title")} />
 
-      {error && <Alert variant="error" title="Probe Request Failed" message={error} />}
+      {error && <Alert variant="error" title="Signal Test Error" message={error} />}
 
-      <ComponentCard
-        title="Source Signal Probe"
-        description="Inspect reachability, startup latency, codecs, resolution, frame rate, audio tracks, and realtime decode throughput for HLS (.m3u8), HTTP-FLV (.flv), RTMP, or SRT feeds."
-      >
+      <ComponentCard title={t("signal.cardTitle")} description={t("signal.cardDesc")}>
         <form onSubmit={runProbe} className="grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className="md:col-span-6">
-            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Source URL</label>
+          <div className="md:col-span-5">
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              {t("signal.sourceUrl")}
+            </label>
             <input
               required
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://example.com/live/index.m3u8"
-              className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
+              className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Protocol</label>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-            >
-              <option value="">Auto</option>
-              <option value="hls">HLS</option>
-              <option value="flv">HTTP-FLV</option>
-              <option value="rtmp">RTMP</option>
-              <option value="srt">SRT</option>
-            </select>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              {t("signal.protocol")}
+            </label>
+            <SelectDropdown value={type} options={protocolOptions} onChange={setType} />
           </div>
           <div className="md:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Sample (sec)</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              {t("signal.sampleSec")}
+            </label>
             <input
               type="number"
               min={0}
               max={15}
               value={sampleSeconds}
               onChange={(e) => setSampleSeconds(Number(e.target.value))}
-              className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
+              className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700"
             />
           </div>
-          <div className="flex items-end md:col-span-2">
-            <Button type="submit" disabled={busy} className="w-full">
-              {busy ? "Probing..." : "Run Test"}
+          <div className="flex items-end gap-2 md:col-span-3">
+            <Button type="submit" disabled={probing} className="flex-1">
+              {probing ? t("signal.probing") : t("signal.runProbe")}
+            </Button>
+            <Button
+              type="button"
+              variant={sessionId ? "danger" : "outline"}
+              disabled={previewBusy}
+              onClick={() => void togglePreview()}
+              className="flex-1"
+            >
+              {sessionId ? t("signal.stopPreview") : t("signal.startPreview")}
             </Button>
           </div>
         </form>
       </ComponentCard>
+
+      {playlist && (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="xl:col-span-8">
+            <ComponentCard
+              title={t("signal.previewTitle")}
+              description={`Playlist: ${playlist}`}
+              action={live ? <Badge color={statusColor(live.status)}>{live.status}</Badge> : undefined}
+            >
+              <HlsPlayer src={playlist} />
+            </ComponentCard>
+          </div>
+
+          <div className="space-y-6 xl:col-span-4">
+            <ComponentCard title={t("signal.previewTelemetry")}>
+              <dl className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <dt className="text-xs text-gray-500">Bitrate</dt>
+                  <dd className="font-semibold">{formatBitrate(live?.bitrateKbps ?? 0)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">FPS</dt>
+                  <dd className="font-semibold">{(live?.fps ?? 0).toFixed(1)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">Speed</dt>
+                  <dd className="font-semibold">{(live?.speed ?? 0).toFixed(2)}x</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">Transferred</dt>
+                  <dd className="font-semibold">{formatBytes(live?.outBytes ?? 0)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">Frames</dt>
+                  <dd className="font-semibold">{live?.frame ?? 0}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">Uptime</dt>
+                  <dd className="font-semibold">{formatDuration(live?.uptimeSec ?? 0)}</dd>
+                </div>
+              </dl>
+            </ComponentCard>
+
+            <ComponentCard title="Session Log">
+              <div className="max-h-48 overflow-y-auto rounded-lg bg-gray-950 p-3 font-mono text-xs text-gray-200">
+                {sessionLogs.length === 0 ? (
+                  <p className="text-gray-500">Waiting for FFmpeg output...</p>
+                ) : (
+                  sessionLogs.map((l, idx) => (
+                    <div key={idx} className="py-0.5">
+                      <span className="text-gray-500">{new Date(l.ts).toLocaleTimeString()} </span>
+                      {l.message}
+                    </div>
+                  ))
+                )}
+              </div>
+            </ComponentCard>
+          </div>
+        </div>
+      )}
 
       {result && (
         <div className="space-y-6">
@@ -130,7 +251,10 @@ export function SignalTestPage() {
           </div>
 
           {result.sample && (
-            <ComponentCard title="Decode Throughput Sample" description={`Measured over ${result.sample.seconds.toFixed(1)}s`}>
+            <ComponentCard
+              title={t("signal.throughputSample")}
+              description={`Measured over ${result.sample.seconds.toFixed(1)}s`}
+            >
               <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-5">
                 <div>
                   <p className="text-xs text-gray-500">Frames Decoded</p>
@@ -156,7 +280,7 @@ export function SignalTestPage() {
             </ComponentCard>
           )}
 
-          <ComponentCard title="Elementary Streams">
+          <ComponentCard title={t("signal.elementaryStreams")}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>

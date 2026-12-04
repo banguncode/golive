@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type BgmItem } from "@/lib/api";
+import { useI18n } from "@/context/I18nContext";
 import { formatBytes } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
@@ -7,6 +8,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 
 export function BgmLibraryPage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<BgmItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -55,17 +57,17 @@ export function BgmLibraryPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="BGM Library" />
+      <PageBreadcrumb title={t("bgm.title")} />
 
       {error && <Alert variant="error" title="Upload Error" message={error} />}
       {notice && <Alert variant="success" title="Audio Uploaded" message={notice} />}
 
       <ComponentCard
-        title="Background Music Tracks"
-        description="Upload MP3, WAV, M4A, AAC, OGG, or FLAC tracks validated by ffprobe. Assign them to any relay stream to loop or mix with source audio."
+        title={t("bgm.cardTitle")}
+        description={t("bgm.cardDesc")}
         action={
           <label className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-brand-500 px-4 py-2 text-xs font-medium text-white hover:bg-brand-600">
-            {uploading ? "Uploading..." : "Upload Audio"}
+            {uploading ? t("bgm.uploading") : t("bgm.upload")}
             <input
               type="file"
               accept=".mp3,.wav,.m4a,.aac,.ogg,.flac"

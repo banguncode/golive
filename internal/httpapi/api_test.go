@@ -3,17 +3,24 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
+	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/rum/golive/internal/auth"
 	"github.com/rum/golive/internal/config"
@@ -33,15 +40,44 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	baseDSN := os.Getenv("GOLIVE_TEST_DATABASE_URL")
+	if baseDSN == "" {
+		baseDSN = "postgres://golive:golive@127.0.0.1:5432/golive?sslmode=disable"
+	}
+	adminDB, err := sql.Open("pgx", baseDSN)
+	if err != nil {
+		t.Skipf("postgres unavailable: %v", err)
+	}
+	pingCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := adminDB.PingContext(pingCtx); err != nil {
+		adminDB.Close()
+		t.Skipf("postgres unavailable: %v", err)
+	}
+	schema := "test_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:16]
+	if _, err := adminDB.Exec(fmt.Sprintf(`CREATE SCHEMA "%s"`, schema)); err != nil {
+		adminDB.Close()
+		t.Fatalf("create test schema: %v", err)
+	}
+	u, err := url.Parse(baseDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+
 	dir := t.TempDir()
 	cfg := &config.Config{
-		Addr: ":0", Env: "test", DataDir: dir, DBPath: filepath.Join(dir, "t.db"),
+		Addr: ":0", Env: "test", DataDir: dir, DatabaseURL: u.String(),
 		UploadDir: filepath.Join(dir, "up"), LoopbackDir: filepath.Join(dir, "lb"),
 		SecretKey: bytes.Repeat([]byte{7}, 32), SessionTTL: time.Hour, FFmpegPath: "ffmpeg", FFprobePath: "ffprobe",
 		MaxConcurrent: 4, AllowPrivateNets: true, LogRetention: time.Hour, MaxUploadBytes: 1 << 20,
 	}
-	st, err := store.Open(cfg.DBPath)
+	st, err := store.Open(cfg.DatabaseURL)
 	if err != nil {
+		_, _ = adminDB.Exec(fmt.Sprintf(`DROP SCHEMA IF EXISTS "%s" CASCADE`, schema))
+		adminDB.Close()
 		t.Fatal(err)
 	}
 	box, _ := secret.New(cfg.SecretKey)
@@ -58,6 +94,8 @@ func newEnv(t *testing.T) *env {
 		mgr.Shutdown(ctx)
 		srv.Close()
 		st.Close()
+		_, _ = adminDB.Exec(fmt.Sprintf(`DROP SCHEMA IF EXISTS "%s" CASCADE`, schema))
+		adminDB.Close()
 	})
 	return &env{t: t, srv: srv, client: &http.Client{Jar: jar}, mgr: mgr}
 }

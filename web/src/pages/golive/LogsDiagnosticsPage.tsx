@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type DiagnosticsData, type LogLine } from "@/lib/api";
+import { useI18n } from "@/context/I18nContext";
 import { formatDuration } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 export function LogsDiagnosticsPage() {
+  const { t } = useI18n();
   const [diag, setDiag] = useState<DiagnosticsData | null>(null);
   const [logs, setLogs] = useState<LogLine[]>([]);
   const [level, setLevel] = useState("");
@@ -34,7 +37,7 @@ export function LogsDiagnosticsPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Logs & Diagnostics" />
+      <PageBreadcrumb title={t("diagnostics.title")} />
 
       {error && <Alert variant="error" title="Diagnostics Error" message={error} />}
 
@@ -141,18 +144,20 @@ export function LogsDiagnosticsPage() {
               placeholder="Stream ID..."
               className="h-9 rounded-lg border border-gray-300 bg-transparent px-3 font-mono text-xs dark:border-gray-700"
             />
-            <select
+            <SelectDropdown
+              size="sm"
               value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              className="h-9 rounded-lg border border-gray-300 bg-white px-2.5 text-xs dark:border-gray-700 dark:bg-gray-900"
-            >
-              <option value="">All Levels</option>
-              <option value="info">Info</option>
-              <option value="warn">Warn</option>
-              <option value="error">Error</option>
-            </select>
+              onChange={setLevel}
+              className="w-36"
+              options={[
+                { label: t("diagnostics.allLevels"), value: "" },
+                { label: "Info", value: "info" },
+                { label: "Warn", value: "warn" },
+                { label: "Error", value: "error" },
+              ]}
+            />
             <Button size="sm" variant="outline" onClick={() => void load()}>
-              Filter
+              {t("common.filter")}
             </Button>
           </div>
         }

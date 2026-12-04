@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type HistoryRecord } from "@/lib/api";
+import { useI18n } from "@/context/I18nContext";
 import { formatDuration, formatTimestamp } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
@@ -8,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
 export function HistoryPage() {
+  const { t } = useI18n();
   const [rows, setRows] = useState<HistoryRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -40,11 +42,11 @@ export function HistoryPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Stream History" />
+      <PageBreadcrumb title={t("history.title")} />
 
       {error && <Alert variant="error" title="History Error" message={error} />}
 
-      <ComponentCard title="Session History" description={`${total} completed streaming sessions`}>
+      <ComponentCard title={t("history.cardTitle")} description={`${total} sessions`}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>

@@ -45,7 +45,7 @@ func run() error {
 	}
 	log := newLogger(cfg)
 
-	st, err := store.Open(cfg.DBPath)
+	st, err := store.Open(cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
 	}

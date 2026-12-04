@@ -8,6 +8,7 @@ import {
   type StreamRecord,
 } from "@/lib/api";
 import { useEvents } from "@/context/EventsContext";
+import { useI18n } from "@/context/I18nContext";
 import { formatBitrate, statusColor } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
@@ -15,6 +16,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 const emptyForm: StreamInput = {
   title: "",
@@ -41,6 +43,7 @@ const emptyForm: StreamInput = {
 };
 
 export function StreamsPage() {
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const [streams, setStreams] = useState<StreamRecord[]>([]);
   const [options, setOptions] = useState<OptionsCatalog | null>(null);
@@ -160,16 +163,16 @@ export function StreamsPage() {
 
   return (
     <div>
-      <PageBreadcrumb title="Streams" />
+      <PageBreadcrumb title={t("streams.title")} />
 
       {error && <Alert variant="error" title="Stream Error" message={error} className="mb-5" />}
 
       <ComponentCard
-        title="Relay Channels"
-        description="Configure HLS (.m3u8), HTTP-FLV (.flv), RTMP, or SRT sources and push to RTMP, HLS PUT, or SRT destinations."
+        title={t("streams.cardTitle")}
+        description={t("streams.cardDesc")}
         action={
           <Button variant="primary" size="sm" onClick={openCreate}>
-            New Stream
+            {t("streams.newStream")}
           </Button>
         }
       >
@@ -178,21 +181,22 @@ export function StreamsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by title, platform, or protocol..."
-            className="h-10 w-full max-w-xs rounded-lg border border-gray-300 bg-transparent px-3.5 text-sm dark:border-gray-700"
+            placeholder={t("streams.filterPlaceholder")}
+            className="h-10 w-full max-w-xs rounded-[10px] border border-gray-300 bg-transparent px-3.5 text-sm dark:border-gray-700"
           />
-          <select
+          <SelectDropdown
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-          >
-            <option value="">All Statuses</option>
-            <option value="streaming">Streaming</option>
-            <option value="offline">Offline</option>
-            <option value="error">Error</option>
-          </select>
+            onChange={setStatusFilter}
+            className="w-44"
+            options={[
+              { label: t("streams.allStatuses"), value: "" },
+              { label: "Streaming", value: "streaming" },
+              { label: "Offline", value: "offline" },
+              { label: "Error", value: "error" },
+            ]}
+          />
           <Button variant="outline" size="sm" onClick={() => void load()}>
-            Refresh
+            {t("common.refresh")}
           </Button>
         </div>
 
@@ -337,48 +341,44 @@ export function StreamsPage() {
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
                     Source Type Hint (optional)
                   </label>
-                  <select
+                  <SelectDropdown
                     value={form.sourceType}
-                    onChange={(e) => setForm({ ...form, sourceType: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    <option value="">Auto-detect from URL</option>
-                    <option value="hls">HLS (.m3u8)</option>
-                    <option value="flv">HTTP-FLV (.flv)</option>
-                    <option value="rtmp">RTMP</option>
-                    <option value="srt">SRT</option>
-                  </select>
+                    onChange={(v) => setForm({ ...form, sourceType: v })}
+                    options={[
+                      { label: "Auto-detect from URL", value: "" },
+                      { label: "HLS (.m3u8)", value: "hls" },
+                      { label: "HTTP-FLV (.flv)", value: "flv" },
+                      { label: "RTMP", value: "rtmp" },
+                      { label: "SRT", value: "srt" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Platform</label>
-                  <select
+                  <SelectDropdown
                     value={form.platform}
-                    onChange={(e) => {
-                      const p = options?.platforms.find((x) => x.id === e.target.value);
-                      setForm({ ...form, platform: e.target.value, outputProtocol: p?.outputProtocol || "rtmp" });
+                    onChange={(v) => {
+                      const p = options?.platforms.find((x) => x.id === v);
+                      setForm({ ...form, platform: v, outputProtocol: p?.outputProtocol || "rtmp" });
                     }}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    {(options?.platforms ?? []).map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
+                    options={(options?.platforms ?? []).map((p) => ({ label: p.name, value: p.id }))}
+                  />
                 </div>
 
                 {selectedPlatform?.editable && (
                   <>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Output Protocol</label>
-                      <select
+                      <SelectDropdown
                         value={form.outputProtocol}
-                        onChange={(e) => setForm({ ...form, outputProtocol: e.target.value })}
-                        className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                      >
-                        <option value="rtmp">RTMP</option>
-                        <option value="hls">HLS HTTP PUT</option>
-                        <option value="srt">SRT</option>
-                      </select>
+                        onChange={(v) => setForm({ ...form, outputProtocol: v })}
+                        options={[
+                          { label: "RTMP", value: "rtmp" },
+                          { label: "HLS HTTP PUT", value: "hls" },
+                          { label: "SRT", value: "srt" },
+                        ]}
+                      />
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Destination URL</label>
@@ -387,7 +387,7 @@ export function StreamsPage() {
                         value={form.destinationUrl}
                         onChange={(e) => setForm({ ...form, destinationUrl: e.target.value })}
                         placeholder="rtmp://ingest.example.com/live/"
-                        className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
+                        className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
                       />
                     </div>
                   </>
@@ -402,99 +402,74 @@ export function StreamsPage() {
                     value={form.streamKey}
                     onChange={(e) => setForm({ ...form, streamKey: e.target.value })}
                     placeholder="Enter platform stream key"
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
+                    className="h-10 w-full rounded-[10px] border border-gray-300 bg-transparent px-3 font-mono text-sm dark:border-gray-700"
                   />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Resolution</label>
-                  <select
+                  <SelectDropdown
                     value={form.resolution}
-                    onChange={(e) => setForm({ ...form, resolution: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    {(options?.resolutions ?? []).map((r) => (
-                      <option key={r.value} value={r.value}>{r.label}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => setForm({ ...form, resolution: v })}
+                    options={options?.resolutions ?? []}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Orientation</label>
-                  <select
+                  <SelectDropdown
                     value={form.orientation}
-                    onChange={(e) => setForm({ ...form, orientation: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    <option value="landscape">Landscape</option>
-                    <option value="portrait">Portrait</option>
-                  </select>
+                    onChange={(v) => setForm({ ...form, orientation: v })}
+                    options={[
+                      { label: "Landscape", value: "landscape" },
+                      { label: "Portrait", value: "portrait" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Video Bitrate</label>
-                  <select
+                  <SelectDropdown
                     value={form.videoBitrate}
-                    onChange={(e) => setForm({ ...form, videoBitrate: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    {(options?.bitrates ?? []).map((b) => (
-                      <option key={b.value} value={b.value}>{b.label}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => setForm({ ...form, videoBitrate: v })}
+                    options={options?.bitrates ?? []}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Frame Rate</label>
-                  <select
-                    value={form.fps}
-                    onChange={(e) => setForm({ ...form, fps: Number(e.target.value) })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    {(options?.fps ?? []).map((f) => (
-                      <option key={f.value} value={Number(f.value)}>{f.label}</option>
-                    ))}
-                  </select>
+                  <SelectDropdown
+                    value={String(form.fps)}
+                    onChange={(v) => setForm({ ...form, fps: Number(v) })}
+                    options={options?.fps ?? []}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Video Codec</label>
-                  <select
+                  <SelectDropdown
                     value={form.videoCodec}
-                    onChange={(e) => setForm({ ...form, videoCodec: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    {(options?.videoCodecs ?? []).map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => setForm({ ...form, videoCodec: v })}
+                    options={options?.videoCodecs ?? []}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Encoder Preset</label>
-                  <select
+                  <SelectDropdown
                     value={form.preset}
-                    onChange={(e) => setForm({ ...form, preset: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    {(options?.presets ?? []).map((p) => (
-                      <option key={p.value} value={p.value}>{p.label}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => setForm({ ...form, preset: v })}
+                    options={options?.presets ?? []}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Background Music</label>
-                  <select
+                  <SelectDropdown
                     value={form.bgmFile}
-                    onChange={(e) => setForm({ ...form, bgmFile: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-                  >
-                    <option value="">None</option>
-                    {bgmFiles.map((b) => (
-                      <option key={b.name} value={b.name}>{b.label}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => setForm({ ...form, bgmFile: v })}
+                    options={[{ label: "None", value: "" }, ...bgmFiles.map((b) => ({ label: b.label, value: b.name }))]}
+                  />
                 </div>
 
                 <div>

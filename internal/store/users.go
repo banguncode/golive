@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -31,12 +31,14 @@ const userCols = `id, username, password_hash, avatar_path, role, status, create
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var u User
-	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.AvatarPath, &u.Role, &u.Status, &u.CreatedAt, &u.UpdatedAt); err != nil {
+	var created, updated time.Time
+	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.AvatarPath, &u.Role, &u.Status, &created, &updated); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
 		return nil, err
 	}
+	u.CreatedAt, u.UpdatedAt = fmtTime(created), fmtTime(updated)
 	return &u, nil
 }
 
@@ -49,16 +51,16 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 
 // CreateUser inserts a new user.
 func (s *Store) CreateUser(ctx context.Context, username, hash, role string) (*User, error) {
-	now := Now()
+	now := time.Now().UTC()
 	u := &User{
 		ID: uuid.NewString(), Username: username, PasswordHash: hash,
-		Role: role, Status: "active", CreatedAt: now, UpdatedAt: now,
+		Role: role, Status: "active", CreatedAt: fmtTime(now), UpdatedAt: fmtTime(now),
 	}
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO users (`+userCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.ID, u.Username, u.PasswordHash, u.AvatarPath, u.Role, u.Status, u.CreatedAt, u.UpdatedAt)
+		`INSERT INTO users (`+userCols+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		u.ID, u.Username, u.PasswordHash, u.AvatarPath, u.Role, u.Status, now, now)
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE") {
+		if isUniqueViolation(err) {
 			return nil, ErrConflict
 		}
 		return nil, err
@@ -68,12 +70,12 @@ func (s *Store) CreateUser(ctx context.Context, username, hash, role string) (*U
 
 // UserByID loads a user by identifier.
 func (s *Store) UserByID(ctx context.Context, id string) (*User, error) {
-	return scanUser(s.db.QueryRowContext(ctx, `SELECT `+userCols+` FROM users WHERE id = ?`, id))
+	return scanUser(s.db.QueryRowContext(ctx, `SELECT `+userCols+` FROM users WHERE id = $1`, id))
 }
 
 // UserByUsername loads a user by case-insensitive username.
 func (s *Store) UserByUsername(ctx context.Context, username string) (*User, error) {
-	return scanUser(s.db.QueryRowContext(ctx, `SELECT `+userCols+` FROM users WHERE username = ?`, username))
+	return scanUser(s.db.QueryRowContext(ctx, `SELECT `+userCols+` FROM users WHERE LOWER(username) = LOWER($1)`, username))
 }
 
 // ListUsers returns all users ordered by creation time.
@@ -96,9 +98,9 @@ func (s *Store) ListUsers(ctx context.Context) ([]*User, error) {
 
 // UpdateUsername changes the username of a user.
 func (s *Store) UpdateUsername(ctx context.Context, id, username string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE users SET username = ?, updated_at = ? WHERE id = ?`, username, Now(), id)
+	res, err := s.db.ExecContext(ctx, `UPDATE users SET username = $1, updated_at = $2 WHERE id = $3`, username, time.Now().UTC(), id)
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE") {
+		if isUniqueViolation(err) {
 			return ErrConflict
 		}
 		return err
@@ -108,7 +110,7 @@ func (s *Store) UpdateUsername(ctx context.Context, id, username string) error {
 
 // UpdateAvatar stores a new avatar path.
 func (s *Store) UpdateAvatar(ctx context.Context, id, path string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE users SET avatar_path = ?, updated_at = ? WHERE id = ?`, path, Now(), id)
+	res, err := s.db.ExecContext(ctx, `UPDATE users SET avatar_path = $1, updated_at = $2 WHERE id = $3`, path, time.Now().UTC(), id)
 	if err != nil {
 		return err
 	}
@@ -117,7 +119,7 @@ func (s *Store) UpdateAvatar(ctx context.Context, id, path string) error {
 
 // UpdatePassword stores a new password hash.
 func (s *Store) UpdatePassword(ctx context.Context, id, hash string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?`, hash, Now(), id)
+	res, err := s.db.ExecContext(ctx, `UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3`, hash, time.Now().UTC(), id)
 	if err != nil {
 		return err
 	}
@@ -126,7 +128,7 @@ func (s *Store) UpdatePassword(ctx context.Context, id, hash string) error {
 
 // SetUserState updates role and status of a user.
 func (s *Store) SetUserState(ctx context.Context, id, role, status string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE users SET role = ?, status = ?, updated_at = ? WHERE id = ?`, role, status, Now(), id)
+	res, err := s.db.ExecContext(ctx, `UPDATE users SET role = $1, status = $2, updated_at = $3 WHERE id = $4`, role, status, time.Now().UTC(), id)
 	if err != nil {
 		return err
 	}
@@ -135,7 +137,7 @@ func (s *Store) SetUserState(ctx context.Context, id, role, status string) error
 
 // DeleteUser removes a user and, through cascade, their data.
 func (s *Store) DeleteUser(ctx context.Context, id string) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, id)
+	res, err := s.db.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, id)
 	if err != nil {
 		return err
 	}

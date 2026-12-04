@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n, type MessageKey } from "@/context/I18nContext";
 
 interface SidebarProps {
   open: boolean;
@@ -8,23 +9,21 @@ interface SidebarProps {
 }
 
 interface NavItem {
-  label: string;
+  labelKey: MessageKey;
   to: string;
   adminOnly?: boolean;
-  icon: "grid" | "radio" | "activity" | "tv" | "wifi" | "terminal" | "clock" | "music" | "users" | "user";
+  icon: "grid" | "radio" | "activity" | "wifi" | "terminal" | "clock" | "music" | "users";
 }
 
 const mainNav: NavItem[] = [
-  { label: "Dashboard", to: "/", icon: "grid" },
-  { label: "Streams", to: "/streams", icon: "radio" },
-  { label: "Encoder Telemetry", to: "/telemetry", icon: "activity" },
-  { label: "Loopback Monitor", to: "/loopback", icon: "tv" },
-  { label: "Signal Test", to: "/signal-test", icon: "wifi" },
-  { label: "Logs & Diagnostics", to: "/diagnostics", icon: "terminal" },
-  { label: "History", to: "/history", icon: "clock" },
-  { label: "BGM Library", to: "/bgm", icon: "music" },
-  { label: "Users & Audit", to: "/admin/users", icon: "users", adminOnly: true },
-  { label: "Profile", to: "/profile", icon: "user" },
+  { labelKey: "nav.dashboard", to: "/", icon: "grid" },
+  { labelKey: "nav.streams", to: "/streams", icon: "radio" },
+  { labelKey: "nav.telemetry", to: "/telemetry", icon: "activity" },
+  { labelKey: "nav.signalTest", to: "/signal-test", icon: "wifi" },
+  { labelKey: "nav.diagnostics", to: "/diagnostics", icon: "terminal" },
+  { labelKey: "nav.history", to: "/history", icon: "clock" },
+  { labelKey: "nav.bgm", to: "/bgm", icon: "music" },
+  { labelKey: "nav.usersAudit", to: "/admin/users", icon: "users", adminOnly: true },
 ];
 
 function NavIcon({ name }: { name: NavItem["icon"] }) {
@@ -50,13 +49,6 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
       return (
         <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path strokeLinecap="round" strokeLinejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2" />
-        </svg>
-      );
-    case "tv":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <rect x="2" y="5" width="20" height="14" rx="2" />
-          <path strokeLinecap="round" d="M8 21h8m-4-2v2" />
         </svg>
       );
     case "wifi":
@@ -94,56 +86,18 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
           <path strokeLinecap="round" strokeLinejoin="round" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
         </svg>
       );
-    case "user":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <circle cx="12" cy="8" r="4" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M20 21a8 8 0 10-16 0" />
-        </svg>
-      );
   }
 }
 
 export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const { t } = useI18n();
 
   const isActive = (to: string) => {
     if (to === "/") return pathname === "/";
     return pathname === to || pathname.startsWith(to + "/");
   };
-
-  const renderGroup = (title: string, items: NavItem[]) => (
-    <div className="mb-6">
-      <h3
-        className={`mb-3 text-xs leading-5 font-medium text-gray-400 uppercase ${
-          collapsed ? "xl:text-center" : ""
-        }`}
-      >
-        {collapsed ? <span className="hidden xl:inline">...</span> : null}
-        <span className={collapsed ? "xl:hidden" : ""}>{title}</span>
-      </h3>
-      <ul className="flex flex-col gap-1">
-        {items.map((item) => {
-          if (item.adminOnly && user?.role !== "admin") return null;
-          return (
-            <li key={item.label}>
-              <Link
-                to={item.to}
-                onClick={onClose}
-                className={`menu-item ${isActive(item.to) ? "menu-item-active" : "menu-item-inactive"} ${
-                  collapsed ? "xl:justify-center" : ""
-                }`}
-              >
-                <NavIcon name={item.icon} />
-                <span className={`menu-item-text ${collapsed ? "xl:hidden" : ""}`}>{item.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
 
   return (
     <>
@@ -171,16 +125,42 @@ export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
 
         <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto duration-300 ease-linear">
           <nav aria-label="Main navigation">
-            {renderGroup("Broadcast", mainNav)}
+            <div className="mb-6">
+              <h3
+                className={`mb-3 text-xs leading-5 font-medium text-gray-400 uppercase ${
+                  collapsed ? "xl:text-center" : ""
+                }`}
+              >
+                {collapsed ? <span className="hidden xl:inline">...</span> : null}
+                <span className={collapsed ? "xl:hidden" : ""}>{t("nav.broadcast")}</span>
+              </h3>
+              <ul className="flex flex-col gap-1">
+                {mainNav.map((item) => {
+                  if (item.adminOnly && user?.role !== "admin") return null;
+                  return (
+                    <li key={item.to}>
+                      <Link
+                        to={item.to}
+                        onClick={onClose}
+                        className={`menu-item ${isActive(item.to) ? "menu-item-active" : "menu-item-inactive"} ${
+                          collapsed ? "xl:justify-center" : ""
+                        }`}
+                      >
+                        <NavIcon name={item.icon} />
+                        <span className={`menu-item-text ${collapsed ? "xl:hidden" : ""}`}>{t(item.labelKey)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </nav>
         </div>
 
         {!collapsed && (
           <div className="mb-4 rounded-2xl bg-gray-50 px-4 py-4 text-center dark:bg-white/[0.03]">
-            <h4 className="mb-1 text-sm font-semibold text-gray-900 dark:text-white">GoLive Relay Engine</h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              HLS, HTTP-FLV, RTMP, and SRT multi-destination relay with local loopback monitor.
-            </p>
+            <h4 className="mb-1 text-sm font-semibold text-gray-900 dark:text-white">{t("nav.engineTitle")}</h4>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t("nav.engineDesc")}</p>
           </div>
         )}
       </aside>

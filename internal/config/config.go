@@ -18,7 +18,7 @@ type Config struct {
 	Addr             string
 	Env              string
 	DataDir          string
-	DBPath           string
+	DatabaseURL      string
 	UploadDir        string
 	LoopbackDir      string
 	SecretKey        []byte
@@ -52,7 +52,7 @@ func Load() (*Config, error) {
 		MaxUploadBytes:   int64(getint("GOLIVE_MAX_UPLOAD_MB", 50)) << 20,
 	}
 
-	c.DBPath = getenv("GOLIVE_DB_PATH", filepath.Join(c.DataDir, "golive.db"))
+	c.DatabaseURL = getenv("GOLIVE_DATABASE_URL", "postgres://golive:golive@localhost:5432/golive?sslmode=disable")
 	c.UploadDir = getenv("GOLIVE_UPLOAD_DIR", filepath.Join(c.DataDir, "uploads"))
 	c.LoopbackDir = getenv("GOLIVE_LOOPBACK_DIR", filepath.Join(c.DataDir, "loopback"))
 

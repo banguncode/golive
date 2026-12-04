@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/context/I18nContext";
 import { AuthLayout } from "@/pages/auth/AuthLayout";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 
 export function SignInPage() {
   const { login } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -31,17 +33,19 @@ export function SignInPage() {
   return (
     <AuthLayout>
       <div className="mb-8">
-        <h1 className="mb-2 text-title-sm font-semibold text-gray-800 sm:text-title-md dark:text-white/90">Sign In</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Enter your username and password to access the GoLive console.
-        </p>
+        <h1 className="mb-2 text-title-sm font-semibold text-gray-800 sm:text-title-md dark:text-white/90">
+          {t("auth.signInTitle")}
+        </h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t("auth.signInDesc")}</p>
       </div>
 
       {error && <Alert variant="error" title="Authentication Failed" message={error} className="mb-5" />}
 
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Username</label>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t("auth.username")}
+          </label>
           <input
             type="text"
             required
@@ -54,7 +58,9 @@ export function SignInPage() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t("auth.password")}
+          </label>
           <div className="relative">
             <input
               type={showPass ? "text" : "password"}
@@ -62,7 +68,7 @@ export function SignInPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder={t("auth.password")}
               className="h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-16 pl-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
             />
             <button
@@ -70,13 +76,13 @@ export function SignInPage() {
               onClick={() => setShowPass((v) => !v)}
               className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400"
             >
-              {showPass ? "Hide" : "Show"}
+              {showPass ? t("auth.hide") : t("auth.show")}
             </button>
           </div>
         </div>
 
         <Button type="submit" disabled={busy} className="w-full">
-          {busy ? "Signing in..." : "Sign In"}
+          {busy ? t("auth.signingIn") : t("auth.signInTitle")}
         </Button>
       </form>
     </AuthLayout>

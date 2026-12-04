@@ -30,7 +30,7 @@ const dotColor = {
 };
 
 export function Avatar({ src, alt, size = "medium", status = "none" }: AvatarProps) {
-  const imageSrc = src || "/images/user/owner.jpg";
+  const imageSrc = src || "/images/user/owner.png";
   return (
     <div className={`relative rounded-full ${sizeMap[size]}`}>
       <img src={imageSrc} alt={alt} className="h-full w-full rounded-full object-cover" />

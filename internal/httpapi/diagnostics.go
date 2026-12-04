@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"archive/tar"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -246,9 +248,9 @@ func (s *Server) handleUpdateFFmpeg(w http.ResponseWriter, r *http.Request) {
 	var archiveURL string
 	switch runtime.GOARCH {
 	case "amd64":
-		archiveURL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz"
+		archiveURL = "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
 	case "arm64":
-		archiveURL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linuxarm64-gpl.tar.xz"
+		archiveURL = "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-arm64-static.tar.xz"
 	default:
 		s.fail(w, http.StatusBadRequest, "unsupported CPU architecture for automatic FFmpeg update")
 		return
@@ -300,45 +302,17 @@ func (s *Server) handleUpdateFFmpeg(w http.ResponseWriter, r *http.Request) {
 		s.serverErr(w, err)
 		return
 	}
-	if _, err := io.Copy(f, io.LimitReader(resp.Body, 250<<20)); err != nil {
+	if _, err := io.Copy(f, io.LimitReader(resp.Body, 400<<20)); err != nil {
 		f.Close()
 		s.fail(w, http.StatusBadGateway, "failed saving FFmpeg archive")
 		return
 	}
 	f.Close()
 
-	extractDir := filepath.Join(tmpDir, "extract")
-	if err := os.MkdirAll(extractDir, 0o750); err != nil {
-		s.serverErr(w, err)
-		return
-	}
-	if out, err := exec.CommandContext(ctx, "tar", "-xJf", archivePath, "-C", extractDir).CombinedOutput(); err != nil {
-		s.fail(w, http.StatusInternalServerError, "failed extracting FFmpeg: "+firstLineOf(string(out)))
-		return
-	}
-
-	var newFFmpeg, newFFprobe string
-	_ = filepath.WalkDir(extractDir, func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		if d.Name() == "ffmpeg" {
-			newFFmpeg = p
-		} else if d.Name() == "ffprobe" {
-			newFFprobe = p
-		}
-		return nil
-	})
-	if newFFmpeg == "" || newFFprobe == "" {
-		s.fail(w, http.StatusInternalServerError, "downloaded archive did not contain ffmpeg and ffprobe")
-		return
-	}
-	if err := os.Chmod(newFFmpeg, 0o755); err != nil {
-		s.serverErr(w, err)
-		return
-	}
-	if err := os.Chmod(newFFprobe, 0o755); err != nil {
-		s.serverErr(w, err)
+	newFFmpeg := filepath.Join(tmpDir, "ffmpeg")
+	newFFprobe := filepath.Join(tmpDir, "ffprobe")
+	if err := extractStaticFFmpeg(ctx, archivePath, newFFmpeg, newFFprobe); err != nil {
+		s.fail(w, http.StatusInternalServerError, "failed extracting FFmpeg: "+err.Error())
 		return
 	}
 	verOut, err := exec.CommandContext(ctx, newFFmpeg, "-version").Output()
@@ -370,4 +344,68 @@ func (s *Server) handleUpdateFFmpeg(w http.ResponseWriter, r *http.Request) {
 		"version": banner,
 		"path":    dstFFmpeg,
 	})
+}
+
+func extractStaticFFmpeg(ctx context.Context, archivePath, dstFFmpeg, dstFFprobe string) error {
+	cmd := exec.CommandContext(ctx, "xz", "-dc", archivePath)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("start xz: %w", err)
+	}
+	tr := tar.NewReader(stdout)
+	var gotFFmpeg, gotFFprobe bool
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return err
+		}
+		if hdr.Typeflag != tar.TypeReg {
+			continue
+		}
+		base := path.Base(hdr.Name)
+		var dst string
+		switch base {
+		case "ffmpeg":
+			dst = dstFFmpeg
+		case "ffprobe":
+			dst = dstFFprobe
+		default:
+			continue
+		}
+		out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
+		if err != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return err
+		}
+		_, cerr := io.Copy(out, tr)
+		out.Close()
+		if cerr != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return cerr
+		}
+		if base == "ffmpeg" {
+			gotFFmpeg = true
+		} else {
+			gotFFprobe = true
+		}
+		if gotFFmpeg && gotFFprobe {
+			break
+		}
+	}
+	_ = stdout.Close()
+	_ = cmd.Wait()
+	if !gotFFmpeg || !gotFFprobe {
+		return fmt.Errorf("archive missing ffmpeg or ffprobe binary")
+	}
+	return nil
 }

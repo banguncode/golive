@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   api,
@@ -51,6 +51,8 @@ export function StreamsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState(params.get("q") || "");
   const [error, setError] = useState("");
+  const [modalError, setModalError] = useState("");
+  const [modalNotice, setModalNotice] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<StreamRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StreamRecord | null>(null);
@@ -100,11 +102,15 @@ export function StreamsPage() {
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
+    setModalError("");
+    setModalNotice("");
     setModalOpen(true);
   };
 
   const openEdit = (s: StreamRecord) => {
     setEditing(s);
+    setModalError("");
+    setModalNotice("");
     setForm({
       title: s.title,
       sourceUrl: s.sourceUrl,
@@ -134,12 +140,14 @@ export function StreamsPage() {
   const handleExtract = async () => {
     if (!form.sourceUrl.trim()) return;
     setExtracting(true);
-    setError("");
+    setModalError("");
+    setModalNotice("");
     try {
       const res = await api.extract(form.sourceUrl);
       setForm((prev) => ({ ...prev, sourceUrl: res.url, sourceType: res.sourceType }));
+      setModalNotice(`Stream URL extracted (${res.sourceType.toUpperCase()}).`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to extract stream URL");
+      setModalError(err instanceof Error ? err.message : "Failed to extract stream URL");
     } finally {
       setExtracting(false);
     }
@@ -148,7 +156,8 @@ export function StreamsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setError("");
+    setModalError("");
+    setModalNotice("");
     try {
       if (editing) {
         await api.updateStream(editing.id, form);
@@ -158,7 +167,7 @@ export function StreamsPage() {
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save stream");
+      setModalError(err instanceof Error ? err.message : "Failed to save stream");
     } finally {
       setSaving(false);
     }
@@ -325,6 +334,9 @@ export function StreamsPage() {
                 Close
               </button>
             </div>
+
+            {modalError && <Alert variant="error" title="Validation Error" message={modalError} className="mb-4" />}
+            {modalNotice && <Alert variant="success" title="URL Extracted" message={modalNotice} className="mb-4" />}
 
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

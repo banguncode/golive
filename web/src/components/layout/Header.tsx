@@ -19,7 +19,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
   const { user, logout } = useAuth();
   const { darkMode, toggleDarkMode } = useTheme();
   const { lang, setLang, t } = useI18n();
-  const { connected, recentLogs, clearRecentLogs } = useEvents();
+  const { connected, notifications, unreadCount, markAllRead, clearNotifications } = useEvents();
   const navigate = useNavigate();
 
   const [openMenu, setOpenMenu] = useState<"notif" | "user" | null>(null);
@@ -155,13 +155,17 @@ export function Header({ onToggleSidebar }: HeaderProps) {
             <button
               type="button"
               onClick={() => {
-                setOpenMenu((m) => (m === "notif" ? null : "notif"));
+                setOpenMenu((m) => {
+                  const next = m === "notif" ? null : "notif";
+                  if (next === "notif") markAllRead();
+                  return next;
+                });
                 setLangSubOpen(false);
               }}
               aria-label="Notifications"
               className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px lg:size-11 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
             >
-              {recentLogs.length > 0 && (
+              {unreadCount > 0 && (
                 <span className="absolute top-2 right-2 size-2 rounded-full bg-orange-400" />
               )}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -177,21 +181,26 @@ export function Header({ onToggleSidebar }: HeaderProps) {
               <div className="absolute right-0 mt-2.5 w-80 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg sm:w-96 dark:border-gray-800 dark:bg-[#1E2635]">
                 <div className="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-700">
                   <span className="text-sm font-semibold text-gray-800 dark:text-white">{t("header.liveEvents")}</span>
-                  <button type="button" onClick={clearRecentLogs} className="text-xs text-brand-500 hover:underline">
+                  <button type="button" onClick={clearNotifications} className="text-xs text-brand-500 hover:underline">
                     {t("header.clear")}
                   </button>
                 </div>
                 <div className="max-h-72 space-y-2 overflow-y-auto">
-                  {recentLogs.length === 0 ? (
+                  {notifications.length === 0 ? (
                     <p className="py-6 text-center text-xs text-gray-500 dark:text-gray-400">{t("header.noEvents")}</p>
                   ) : (
-                    recentLogs.slice(0, 10).map((item, idx) => (
-                      <div key={idx} className="rounded-lg bg-gray-50 p-2.5 text-xs dark:bg-white/[0.04]">
-                        <div className="mb-0.5 flex items-center justify-between">
-                          <span className="font-semibold uppercase text-gray-700 dark:text-gray-200">{item.source}</span>
+                    notifications.slice(0, 15).map((item) => (
+                      <div key={item.id} className="rounded-lg bg-gray-50 p-2.5 text-xs dark:bg-white/[0.04]">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <Badge
+                            color={item.level === "error" ? "error" : item.level === "warn" ? "warning" : "success"}
+                            size="sm"
+                          >
+                            {item.title}
+                          </Badge>
                           <span className="text-gray-400">{new Date(item.ts).toLocaleTimeString()}</span>
                         </div>
-                        <p className="truncate text-gray-600 dark:text-gray-300">{item.message}</p>
+                        <p className="text-gray-600 dark:text-gray-300">{item.message}</p>
                       </div>
                     ))
                   )}

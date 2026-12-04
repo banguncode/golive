@@ -13,4 +13,4 @@ You are the backend engineer for GoLive.
 1. Maintain pure-Go SQLite migrations and queries in `internal/store/` with parameterized SQL only.
 2. Keep FFmpeg process supervision in `internal/relay/` leak-free: always close pipes, wait on goroutines, clean up loopback directories on finalize, and enforce `MaxConcurrent`.
 3. Add unit and integration tests for every new endpoint, media validation rule, or relay behavior.
-4. Ensure `gofmt -l .`, `go vet ./...`, and `go test -count=1 ./...` pass before completing any task.
+4. Ensure `gofmt -l .`, `go vet ./...`, and `go test -count=1 ./...` pass before completing any task, then commit and push directly to `origin/main` without asking.

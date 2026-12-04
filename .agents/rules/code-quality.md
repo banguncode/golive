@@ -9,3 +9,4 @@ trigger: always_on
 3. Keep all documentation, API responses, and UI text in clear English.
 4. Never include Co-Authored-By or contributor trailers in git commits.
 5. Run `gofmt`, `go vet ./...`, `go test ./...`, and `cd web && npm run build` before merging any feature branch into `main`.
+6. Commit every verified change and push directly to `origin/main` automatically without asking the user for confirmation.

@@ -16,4 +16,5 @@ GoLive is a Go + React (TailAdmin) live stream relay platform.
 1. Backend packages live under `internal/` (`auth`, `config`, `httpapi`, `media`, `platform`, `relay`, `secret`, `store`, `webui`).
 2. Frontend source lives under `web/src/` using React 19, TypeScript, Tailwind CSS v4 (TailAdmin tokens in `web/src/index.css`), ApexCharts, and hls.js.
 3. Never commit co-author or contributor trailers in git commits.
-4. Keep code and documentation free of emojis, em-dashes, decorative symbols, and redundant inline comments. Write docstrings on exported Go symbols and complex module entry points.
+4. After every verified change, commit with a clear message and push directly to `origin/main` without asking for confirmation.
+5. Keep code and documentation free of emojis, em-dashes, decorative symbols, and redundant inline comments. Write docstrings on exported Go symbols and complex module entry points.

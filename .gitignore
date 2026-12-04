@@ -3,6 +3,7 @@
 /data/
 /web/node_modules/
 /web/dist/
+/web/tsconfig.tsbuildinfo
 /internal/webui/dist/*
 !/internal/webui/dist/.gitkeep
 *.db

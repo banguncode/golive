@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <defs>
+    <clipPath id="id-flag-clip">
+      <circle cx="12" cy="12" r="12" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#id-flag-clip)">
+    <rect width="24" height="12" y="0" fill="#CE1126" />
+    <rect width="24" height="12" y="12" fill="#FFFFFF" />
+  </g>
+  <circle cx="12" cy="12" r="11.5" fill="none" stroke="#E4E7EC" stroke-width="1" />
+</svg>

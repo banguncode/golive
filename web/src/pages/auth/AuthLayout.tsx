@@ -33,23 +33,25 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <div className="fixed right-6 bottom-6 z-50 flex items-center gap-2">
-          <div className="inline-flex items-center rounded-full border border-gray-200 bg-white p-1 shadow-theme-lg dark:border-gray-700 dark:bg-gray-800">
+          <div className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white p-1 shadow-theme-lg dark:border-gray-700 dark:bg-gray-800">
             <button
               type="button"
               onClick={() => setLang("en")}
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                 lang === "en" ? "bg-brand-500 text-white" : "text-gray-600 dark:text-gray-300"
               }`}
             >
+              <img src="/images/flag/flag-us.svg" alt="EN" className="size-3.5 rounded-full object-cover" />
               EN
             </button>
             <button
               type="button"
               onClick={() => setLang("id")}
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                 lang === "id" ? "bg-brand-500 text-white" : "text-gray-600 dark:text-gray-300"
               }`}
             >
+              <img src="/images/flag/flag-id.svg" alt="ID" className="size-3.5 rounded-full object-cover" />
               ID
             </button>
           </div>

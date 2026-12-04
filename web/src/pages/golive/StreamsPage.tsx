@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   api,
@@ -227,7 +227,7 @@ export function StreamsPage() {
                     <tr key={s.id}>
                       <td className="py-3.5 pr-4">
                         <div className="font-medium text-gray-800 dark:text-white/90">{s.title}</div>
-                        {s.lastError && <div className="mt-0.5 max-w-xs truncate text-xs text-error-500">{s.lastError}</div>}
+                        {s.lastError && <div className="mt-0.5 max-w-xs truncate text-xs text-red-500">{s.lastError}</div>}
                       </td>
                       <td className="px-4 py-3.5">
                         <Badge color="info" size="sm">{s.sourceType.toUpperCase()}</Badge>
@@ -279,7 +279,7 @@ export function StreamsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-error-600"
+                            className="text-red-600"
                             onClick={() => setDeleteTarget(s)}
                           >
                             Delete

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { api, type BgmItem } from "@/lib/api";
 import { useI18n } from "@/context/I18nContext";
 import { formatBytes } from "@/lib/format";
@@ -102,7 +102,7 @@ export function BgmLibraryPage() {
                     <td className="px-4 py-3 font-mono text-xs text-gray-500">{f.name}</td>
                     <td className="px-4 py-3">{formatBytes(f.size)}</td>
                     <td className="py-3 pl-4 text-right">
-                      <Button size="sm" variant="ghost" className="text-error-600" onClick={() => void remove(f.name)}>
+                      <Button size="sm" variant="ghost" className="text-red-600" onClick={() => void remove(f.name)}>
                         Delete
                       </Button>
                     </td>

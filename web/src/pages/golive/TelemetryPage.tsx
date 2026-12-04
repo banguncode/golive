@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ApexOptions } from "apexcharts";
 import { api, type LogLine, type StreamRecord, type Telemetry, type TelemetrySample } from "@/lib/api";
@@ -217,7 +217,7 @@ export function TelemetryPage() {
                 <span className="text-gray-500">{new Date(l.ts).toLocaleTimeString()} </span>
                 <span
                   className={
-                    l.level === "error" ? "text-error-400" : l.level === "warn" ? "text-warning-400" : "text-success-400"
+                    l.level === "error" ? "text-red-400" : l.level === "warn" ? "text-amber-400" : "text-green-400"
                   }
                 >
                   [{l.level.toUpperCase()}]

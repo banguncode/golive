@@ -21,56 +21,102 @@ export function HlsPlayer({ src, autoPlay = true, className = "" }: HlsPlayerPro
     setStatus("loading");
     setErrorMsg("");
 
+    let cancelled = false;
     let hls: Hls | null = null;
     let retryTimer: number | null = null;
+    const abortCtrl = new AbortController();
 
-    if (Hls.isSupported()) {
-      hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: true,
-        liveSyncDurationCount: 2,
-        liveMaxLatencyDurationCount: 5,
-        manifestLoadingMaxRetry: 15,
-        manifestLoadingRetryDelay: 1000,
-      });
-      hls.loadSource(src);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        setStatus("playing");
-        if (autoPlay) {
-          void video.play().catch(() => {
-            // Autoplay with audio may be blocked by browser policy.
-          });
-        }
-      });
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          setStatus("loading");
-          retryTimer = window.setTimeout(() => hls?.startLoad(), 1500);
-        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          hls?.recoverMediaError();
-        } else {
+    const attachPlayer = () => {
+      if (cancelled || !videoRef.current) return;
+      const el = videoRef.current;
+
+      if (Hls.isSupported()) {
+        hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          liveSyncDurationCount: 2,
+          liveMaxLatencyDurationCount: 5,
+          manifestLoadingMaxRetry: 10,
+          manifestLoadingRetryDelay: 1000,
+        });
+        hls.loadSource(src);
+        hls.attachMedia(el);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (cancelled) return;
+          setStatus("playing");
+          if (autoPlay) {
+            void el.play().catch(() => {
+              // Autoplay may require user interaction depending on browser policy.
+            });
+          }
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (cancelled || !data.fatal) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            setStatus("loading");
+            retryTimer = window.setTimeout(() => {
+              if (cancelled || !hls) return;
+              if (data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR) {
+                hls.loadSource(src);
+              } else {
+                hls.startLoad();
+              }
+            }, 1500);
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            hls?.recoverMediaError();
+          } else {
+            setStatus("error");
+            setErrorMsg(data.details || "Playback failed");
+          }
+        });
+      } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
+        el.src = src;
+        el.onloadedmetadata = () => {
+          if (cancelled) return;
+          setStatus("playing");
+          if (autoPlay) void el.play().catch(() => {});
+        };
+        el.onerror = () => {
+          if (cancelled) return;
           setStatus("error");
-          setErrorMsg(data.details || "Playback failed");
-        }
-      });
-    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = src;
-      video.onloadedmetadata = () => {
-        setStatus("playing");
-        if (autoPlay) void video.play().catch(() => {});
-      };
-      video.onerror = () => {
+          setErrorMsg("Native HLS playback error");
+        };
+      } else {
         setStatus("error");
-        setErrorMsg("Native HLS playback error");
-      };
-    } else {
-      setStatus("error");
-      setErrorMsg("HLS playback is not supported in this browser");
-    }
+        setErrorMsg("HLS playback is not supported in this browser");
+      }
+    };
+
+    const waitForPlaylist = async () => {
+      const deadline = Date.now() + 30000;
+      while (!cancelled && Date.now() < deadline) {
+        try {
+          const resp = await fetch(src, { credentials: "same-origin", cache: "no-store", signal: abortCtrl.signal });
+          if (resp.ok) {
+            const text = await resp.text();
+            if (text.includes("#EXTM3U") && text.includes(".ts")) {
+              attachPlayer();
+              return;
+            }
+          }
+        } catch {
+          if (cancelled) return;
+        }
+        await new Promise((r) => {
+          retryTimer = window.setTimeout(r, 1000);
+        });
+      }
+      if (!cancelled) {
+        setStatus("error");
+        setErrorMsg("Timed out waiting for local HLS segments. Check the session log for FFmpeg errors.");
+      }
+    };
+
+    void waitForPlaylist();
 
     return () => {
+      cancelled = true;
+      abortCtrl.abort();
       if (retryTimer) window.clearTimeout(retryTimer);
       if (hls) hls.destroy();
     };
@@ -86,7 +132,7 @@ export function HlsPlayer({ src, autoPlay = true, className = "" }: HlsPlayerPro
       )}
       {status === "error" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 p-4 text-center text-white">
-          <p className="text-sm font-medium">{errorMsg}</p>
+          <p className="max-w-md text-sm font-medium">{errorMsg}</p>
           <Button size="sm" variant="primary" onClick={() => setReloadKey((k) => k + 1)}>
             Retry Player
           </Button>

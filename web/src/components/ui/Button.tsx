@@ -13,7 +13,7 @@ const variantClasses = {
   outline:
     "bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-white",
   danger:
-    "bg-error-500 text-white shadow-theme-xs hover:bg-error-600 disabled:bg-error-300",
+    "bg-red-500 text-white shadow-theme-xs hover:bg-red-600 disabled:bg-red-300",
   ghost:
     "bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white",
 };

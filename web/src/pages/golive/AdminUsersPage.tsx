@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { api, type AuditEntry, type User } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/context/I18nContext";
@@ -159,7 +159,7 @@ export function AdminUsersPage() {
                         <Button size="sm" variant="outline" disabled={self} onClick={() => void toggleStatus(u)}>
                           {u.status === "active" ? "Disable" : "Enable"}
                         </Button>
-                        <Button size="sm" variant="ghost" className="text-error-600" disabled={self} onClick={() => setDeleteTarget(u)}>
+                        <Button size="sm" variant="ghost" className="text-red-600" disabled={self} onClick={() => setDeleteTarget(u)}>
                           Delete
                         </Button>
                       </div>

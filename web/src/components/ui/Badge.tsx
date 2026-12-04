@@ -13,28 +13,28 @@ interface BadgeProps {
 
 const lightMap: Record<BadgeColor, string> = {
   primary: "bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400",
-  success: "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500",
-  error: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500",
-  warning: "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400",
-  info: "bg-blue-light-50 text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500",
+  success: "bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-400",
+  error: "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400",
+  warning: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
+  info: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400",
   gray: "bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-white/80",
 };
 
 const solidMap: Record<BadgeColor, string> = {
   primary: "bg-brand-500 text-white",
-  success: "bg-success-500 text-white",
-  error: "bg-error-500 text-white",
-  warning: "bg-warning-500 text-white",
-  info: "bg-blue-light-500 text-white",
+  success: "bg-green-500 text-white",
+  error: "bg-red-500 text-white",
+  warning: "bg-amber-500 text-white",
+  info: "bg-sky-500 text-white",
   gray: "bg-gray-700 text-white dark:bg-white/10",
 };
 
 const ghostMap: Record<BadgeColor, string> = {
   primary: "border border-brand-500 text-brand-500 dark:text-brand-400",
-  success: "border border-success-500 text-success-600 dark:text-success-500",
-  error: "border border-error-500 text-error-600 dark:text-error-500",
-  warning: "border border-warning-500 text-warning-600 dark:text-orange-400",
-  info: "border border-blue-light-500 text-blue-light-500",
+  success: "border border-green-500 text-green-600 dark:text-green-400",
+  error: "border border-red-500 text-red-600 dark:text-red-400",
+  warning: "border border-amber-500 text-amber-600 dark:text-amber-400",
+  info: "border border-sky-500 text-sky-600 dark:text-sky-400",
   gray: "border border-gray-300 text-gray-700 dark:border-gray-700 dark:text-gray-300",
 };
 

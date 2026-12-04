@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { api, type HistoryRecord } from "@/lib/api";
 import { useI18n } from "@/context/I18nContext";
 import { formatDuration, formatTimestamp } from "@/lib/format";
@@ -85,7 +85,7 @@ export function HistoryPage() {
                       </Badge>
                     </td>
                     <td className="py-3 pl-4 text-right">
-                      <Button size="sm" variant="ghost" className="text-error-600" onClick={() => void remove(h.id)}>
+                      <Button size="sm" variant="ghost" className="text-red-600" onClick={() => void remove(h.id)}>
                         Delete
                       </Button>
                     </td>

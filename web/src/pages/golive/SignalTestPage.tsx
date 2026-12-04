@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type ProbeResult, type Telemetry } from "@/lib/api";
 import { useEvents } from "@/context/EventsContext";
 import { useI18n } from "@/context/I18nContext";
@@ -34,17 +34,22 @@ export function SignalTestPage() {
 
   const [sessionId, setSessionId] = useState("");
   const [playlist, setPlaylist] = useState("");
+  const sessionIdRef = useRef("");
 
   const live: Telemetry | undefined = sessionId ? telemetryByStream[sessionId] : undefined;
   const sessionLogs = recentLogs.filter((l) => l.streamId === sessionId);
 
   useEffect(() => {
+    sessionIdRef.current = sessionId;
+  }, [sessionId]);
+
+  useEffect(() => {
     return () => {
-      if (sessionId) {
-        void api.stopLoopback(sessionId).catch(() => {});
+      if (sessionIdRef.current) {
+        void api.stopLoopback(sessionIdRef.current).catch(() => {});
       }
     };
-  }, [sessionId]);
+  }, []);
 
   const runProbe = async (e: React.FormEvent) => {
     e.preventDefault();

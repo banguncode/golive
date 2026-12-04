@@ -24,9 +24,9 @@ const dotSize = {
 };
 
 const dotColor = {
-  online: "bg-success-500",
-  offline: "bg-error-400",
-  busy: "bg-warning-500",
+  online: "bg-green-500",
+  offline: "bg-red-400",
+  busy: "bg-amber-500",
 };
 
 export function Avatar({ src, alt, size = "medium", status = "none" }: AvatarProps) {

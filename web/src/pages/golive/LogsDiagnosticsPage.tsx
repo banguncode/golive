@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { api, type DiagnosticsData, type LogLine } from "@/lib/api";
 import { useI18n } from "@/context/I18nContext";
 import { formatDuration } from "@/lib/format";
@@ -171,7 +171,7 @@ export function LogsDiagnosticsPage() {
                 <span className="text-gray-500">{new Date(l.ts).toLocaleString()} </span>
                 <span
                   className={
-                    l.level === "error" ? "text-error-400" : l.level === "warn" ? "text-warning-400" : "text-success-400"
+                    l.level === "error" ? "text-red-400" : l.level === "warn" ? "text-amber-400" : "text-green-400"
                   }
                 >
                   [{l.level.toUpperCase()}]

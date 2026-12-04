@@ -378,6 +378,7 @@ export const api = {
   },
   diagnostics: () => request<DiagnosticsData>("/api/diagnostics"),
   checkUpdates: () => request<UpdatesResult>("/api/diagnostics/updates"),
+  updateFFmpeg: () => request<{ version: string; path: string }>("/api/admin/updates/ffmpeg", { method: "POST" }),
 
   listBgm: () => request<{ files: BgmItem[] }>("/api/bgm"),
   uploadBgm: (file: File) => {

@@ -120,6 +120,9 @@ const dictionaries = {
     "diagnostics.checkingUpdates": "Checking...",
     "diagnostics.upToDate": "Up to date",
     "diagnostics.updateAvailable": "Update available",
+    "diagnostics.updateNow": "Update",
+    "diagnostics.updating": "Updating...",
+    "diagnostics.copied": "Copied",
 
     "history.title": "Stream History",
     "history.cardTitle": "Session History",
@@ -267,6 +270,9 @@ const dictionaries = {
     "diagnostics.checkingUpdates": "Memeriksa...",
     "diagnostics.upToDate": "Terbaru",
     "diagnostics.updateAvailable": "Pembaruan tersedia",
+    "diagnostics.updateNow": "Perbarui",
+    "diagnostics.updating": "Memperbarui...",
+    "diagnostics.copied": "Tersalin",
 
     "history.title": "Riwayat Siaran",
     "history.cardTitle": "Riwayat Sesi",

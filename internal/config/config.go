@@ -58,6 +58,17 @@ func Load() (*Config, error) {
 	c.UploadDir = getenv("GOLIVE_UPLOAD_DIR", filepath.Join(c.DataDir, "uploads"))
 	c.LoopbackDir = getenv("GOLIVE_LOOPBACK_DIR", filepath.Join(c.DataDir, "loopback"))
 
+	if os.Getenv("GOLIVE_FFMPEG") == "" {
+		if p := filepath.Join(c.DataDir, "bin", "ffmpeg"); fileExists(p) {
+			c.FFmpegPath = p
+		}
+	}
+	if os.Getenv("GOLIVE_FFPROBE") == "" {
+		if p := filepath.Join(c.DataDir, "bin", "ffprobe"); fileExists(p) {
+			c.FFprobePath = p
+		}
+	}
+
 	key, err := loadSecret(c)
 	if err != nil {
 		return nil, err
@@ -101,6 +112,11 @@ func loadSecret(c *Config) ([]byte, error) {
 		return nil, fmt.Errorf("persist dev secret: %w", err)
 	}
 	return raw, nil
+}
+
+func fileExists(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && !st.IsDir()
 }
 
 func getenv(key, def string) string {

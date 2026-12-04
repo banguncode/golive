@@ -1,5 +1,6 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, type DiagnosticsData, type LogLine, type UpdatesResult } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/context/I18nContext";
 import { formatDuration } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
@@ -10,14 +11,19 @@ import { Button } from "@/components/ui/Button";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 export function LogsDiagnosticsPage() {
+  const { user } = useAuth();
   const { t } = useI18n();
   const [diag, setDiag] = useState<DiagnosticsData | null>(null);
   const [logs, setLogs] = useState<LogLine[]>([]);
   const [level, setLevel] = useState("");
   const [streamFilter, setStreamFilter] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [updates, setUpdates] = useState<UpdatesResult | null>(null);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updatingFFmpeg, setUpdatingFFmpeg] = useState(false);
+  const [goliveUpdateModal, setGoliveUpdateModal] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -50,11 +56,37 @@ export function LogsDiagnosticsPage() {
     }
   };
 
+  const onUpdateFFmpeg = async () => {
+    setUpdatingFFmpeg(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await api.updateFFmpeg();
+      setNotice(`FFmpeg updated: ${res.version}`);
+      await load();
+      const next = await api.checkUpdates();
+      setUpdates(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update FFmpeg");
+    } finally {
+      setUpdatingFFmpeg(false);
+    }
+  };
+
+  const updateCommand = "git pull origin main && docker compose up -d --build";
+  const onCopyCommand = () => {
+    void navigator.clipboard.writeText(updateCommand).then(() => {
+      setCopiedCmd(true);
+      window.setTimeout(() => setCopiedCmd(false), 2000);
+    });
+  };
+
   return (
     <div className="space-y-6">
       <PageBreadcrumb title={t("diagnostics.title")} />
 
       {error && <Alert variant="error" title="Diagnostics Error" message={error} />}
+      {notice && <Alert variant="success" title="Updated" message={notice} />}
 
       {diag && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -152,11 +184,11 @@ export function LogsDiagnosticsPage() {
                 <div className="mt-5 space-y-2.5 border-t border-gray-100 pt-4 dark:border-gray-800">
                   <p className="text-xs font-medium text-gray-500 uppercase">Update Status</p>
                   {[
-                    { label: "GoLive", item: updates.golive },
-                    { label: "FFmpeg", item: updates.ffmpeg },
-                  ].map(({ label, item }) => (
+                    { key: "golive" as const, label: "GoLive", item: updates.golive },
+                    { key: "ffmpeg" as const, label: "FFmpeg", item: updates.ffmpeg },
+                  ].map(({ key, label, item }) => (
                     <div
-                      key={label}
+                      key={key}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 p-3 text-xs dark:border-gray-800"
                     >
                       <div>
@@ -173,14 +205,21 @@ export function LogsDiagnosticsPage() {
                             {item.upToDate ? t("diagnostics.upToDate") : t("diagnostics.updateAvailable")}
                           </Badge>
                         )}
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-medium text-brand-500 hover:underline"
-                        >
-                          Details
-                        </a>
+                        {key === "ffmpeg" && user?.role === "admin" && (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={updatingFFmpeg}
+                            onClick={() => void onUpdateFFmpeg()}
+                          >
+                            {updatingFFmpeg ? t("diagnostics.updating") : t("diagnostics.updateNow")}
+                          </Button>
+                        )}
+                        {key === "golive" && (
+                          <Button size="sm" variant="outline" onClick={() => setGoliveUpdateModal(true)}>
+                            {t("diagnostics.updateNow")}
+                          </Button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -243,6 +282,35 @@ export function LogsDiagnosticsPage() {
           )}
         </div>
       </ComponentCard>
+      {goliveUpdateModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-99999 flex items-center justify-center bg-gray-900/50 p-4 backdrop-blur-xs"
+          onClick={() => setGoliveUpdateModal(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Update GoLive</h3>
+            <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+              Run the following command on your Docker host to pull the latest code and rebuild the container:
+            </p>
+            <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-gray-950 p-3 font-mono text-xs text-gray-200">
+              <span className="overflow-x-auto whitespace-nowrap">{updateCommand}</span>
+              <Button size="sm" variant="primary" onClick={onCopyCommand}>
+                {copiedCmd ? t("diagnostics.copied") : t("common.copy")}
+              </Button>
+            </div>
+            <div className="mt-5 flex justify-end">
+              <Button size="sm" variant="outline" onClick={() => setGoliveUpdateModal(false)}>
+                {t("common.close")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

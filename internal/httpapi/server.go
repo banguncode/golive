@@ -133,6 +133,7 @@ func (s *Server) routes(m *http.ServeMux) {
 	m.HandleFunc("PATCH /api/admin/users/{id}", adm(s.handleUserPatch))
 	m.HandleFunc("DELETE /api/admin/users/{id}", adm(s.handleUserDelete))
 	m.HandleFunc("GET /api/admin/audit", adm(s.handleAudit))
+	m.HandleFunc("POST /api/admin/updates/ffmpeg", adm(s.handleUpdateFFmpeg))
 
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { s.fail(w, http.StatusNotFound, "not found") })
 	m.Handle("/", s.spa())

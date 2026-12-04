@@ -3,8 +3,12 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -21,30 +25,43 @@ type check struct {
 }
 
 var (
-	capsOnce sync.Once
-	caps     struct {
+	capsMu     sync.Mutex
+	capsLoaded bool
+	caps       struct {
 		ffmpeg, ffprobe string
 		encoders        map[string]bool
 	}
+	ffmpegUpdateMu sync.Mutex
 )
 
+func (s *Server) resetCaps() {
+	capsMu.Lock()
+	capsLoaded = false
+	capsMu.Unlock()
+}
+
 func (s *Server) loadCaps() {
-	capsOnce.Do(func() {
-		caps.encoders = map[string]bool{}
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if out, err := exec.CommandContext(ctx, s.cfg.FFmpegPath, "-version").Output(); err == nil {
-			caps.ffmpeg = firstLineOf(string(out))
+	capsMu.Lock()
+	defer capsMu.Unlock()
+	if capsLoaded {
+		return
+	}
+	caps.ffmpeg, caps.ffprobe = "", ""
+	caps.encoders = map[string]bool{}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if out, err := exec.CommandContext(ctx, s.cfg.FFmpegPath, "-version").Output(); err == nil {
+		caps.ffmpeg = firstLineOf(string(out))
+	}
+	if out, err := exec.CommandContext(ctx, s.cfg.FFprobePath, "-version").Output(); err == nil {
+		caps.ffprobe = firstLineOf(string(out))
+	}
+	if out, err := exec.CommandContext(ctx, s.cfg.FFmpegPath, "-hide_banner", "-encoders").Output(); err == nil {
+		for _, name := range []string{"libx264", "libx265", "h264_nvenc", "h264_qsv", "aac", "libopus", "libmp3lame"} {
+			caps.encoders[name] = strings.Contains(string(out), " "+name+" ")
 		}
-		if out, err := exec.CommandContext(ctx, s.cfg.FFprobePath, "-version").Output(); err == nil {
-			caps.ffprobe = firstLineOf(string(out))
-		}
-		if out, err := exec.CommandContext(ctx, s.cfg.FFmpegPath, "-hide_banner", "-encoders").Output(); err == nil {
-			for _, name := range []string{"libx264", "libx265", "h264_nvenc", "h264_qsv", "aac", "libopus", "libmp3lame"} {
-				caps.encoders[name] = strings.Contains(string(out), " "+name+" ")
-			}
-		}
-	})
+	}
+	capsLoaded = true
 }
 
 func firstLineOf(s string) string {
@@ -219,4 +236,138 @@ func parseFFmpegVersion(banner string) string {
 		return m[1]
 	}
 	return ""
+}
+
+func (s *Server) handleUpdateFFmpeg(w http.ResponseWriter, r *http.Request) {
+	if runtime.GOOS != "linux" {
+		s.fail(w, http.StatusBadRequest, "in-app FFmpeg update is supported on Linux deployments only")
+		return
+	}
+	var archiveURL string
+	switch runtime.GOARCH {
+	case "amd64":
+		archiveURL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz"
+	case "arm64":
+		archiveURL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linuxarm64-gpl.tar.xz"
+	default:
+		s.fail(w, http.StatusBadRequest, "unsupported CPU architecture for automatic FFmpeg update")
+		return
+	}
+
+	if !ffmpegUpdateMu.TryLock() {
+		s.fail(w, http.StatusConflict, "FFmpeg update is already in progress")
+		return
+	}
+	defer ffmpegUpdateMu.Unlock()
+
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Now().Add(5 * time.Minute))
+
+	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Minute)
+	defer cancel()
+
+	binDir := filepath.Join(s.cfg.DataDir, "bin")
+	if err := os.MkdirAll(binDir, 0o750); err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	tmpDir, err := os.MkdirTemp(binDir, ".ffmpeg-update-*")
+	if err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	defer os.RemoveAll(tmpDir)
+
+	archivePath := filepath.Join(tmpDir, "ffmpeg.tar.xz")
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, archiveURL, nil)
+	if err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	req.Header.Set("User-Agent", "golive-updater")
+	resp, err := (&http.Client{Timeout: 3 * time.Minute}).Do(req)
+	if err != nil {
+		s.fail(w, http.StatusBadGateway, "failed to download FFmpeg archive: "+err.Error())
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		s.fail(w, http.StatusBadGateway, fmt.Sprintf("FFmpeg download returned HTTP %d", resp.StatusCode))
+		return
+	}
+	f, err := os.Create(archivePath)
+	if err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	if _, err := io.Copy(f, io.LimitReader(resp.Body, 250<<20)); err != nil {
+		f.Close()
+		s.fail(w, http.StatusBadGateway, "failed saving FFmpeg archive")
+		return
+	}
+	f.Close()
+
+	extractDir := filepath.Join(tmpDir, "extract")
+	if err := os.MkdirAll(extractDir, 0o750); err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	if out, err := exec.CommandContext(ctx, "tar", "-xJf", archivePath, "-C", extractDir).CombinedOutput(); err != nil {
+		s.fail(w, http.StatusInternalServerError, "failed extracting FFmpeg: "+firstLineOf(string(out)))
+		return
+	}
+
+	var newFFmpeg, newFFprobe string
+	_ = filepath.WalkDir(extractDir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if d.Name() == "ffmpeg" {
+			newFFmpeg = p
+		} else if d.Name() == "ffprobe" {
+			newFFprobe = p
+		}
+		return nil
+	})
+	if newFFmpeg == "" || newFFprobe == "" {
+		s.fail(w, http.StatusInternalServerError, "downloaded archive did not contain ffmpeg and ffprobe")
+		return
+	}
+	if err := os.Chmod(newFFmpeg, 0o755); err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	if err := os.Chmod(newFFprobe, 0o755); err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	verOut, err := exec.CommandContext(ctx, newFFmpeg, "-version").Output()
+	if err != nil {
+		s.fail(w, http.StatusInternalServerError, "downloaded ffmpeg binary failed verification")
+		return
+	}
+	dstFFmpeg := filepath.Join(binDir, "ffmpeg")
+	dstFFprobe := filepath.Join(binDir, "ffprobe")
+	if err := os.Rename(newFFmpeg, dstFFmpeg); err != nil {
+		s.serverErr(w, err)
+		return
+	}
+	if err := os.Rename(newFFprobe, dstFFprobe); err != nil {
+		s.serverErr(w, err)
+		return
+	}
+
+	s.cfg.FFmpegPath = dstFFmpeg
+	s.cfg.FFprobePath = dstFFprobe
+	s.prober.FFmpeg = dstFFmpeg
+	s.prober.FFprobe = dstFFprobe
+	s.resetCaps()
+	s.loadCaps()
+
+	banner := firstLineOf(string(verOut))
+	s.audit(r, "admin.update_ffmpeg", banner)
+	s.json(w, http.StatusOK, map[string]string{
+		"version": banner,
+		"path":    dstFFmpeg,
+	})
 }

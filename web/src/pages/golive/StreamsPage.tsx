@@ -14,6 +14,7 @@ import { ComponentCard } from "@/components/common/ComponentCard";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 const emptyForm: StreamInput = {
   title: "",
@@ -49,6 +50,7 @@ export function StreamsPage() {
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<StreamRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StreamRecord | null>(null);
   const [form, setForm] = useState<StreamInput>(emptyForm);
   const [saving, setSaving] = useState(false);
   const { telemetryByStream } = useEvents();
@@ -274,11 +276,7 @@ export function StreamsPage() {
                             size="sm"
                             variant="ghost"
                             className="text-error-600"
-                            onClick={() => {
-                              if (window.confirm(`Delete stream "${s.title}"?`)) {
-                                void runAction(() => api.deleteStream(s.id));
-                              }
-                            }}
+                            onClick={() => setDeleteTarget(s)}
                           >
                             Delete
                           </Button>
@@ -555,6 +553,19 @@ export function StreamsPage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Stream"
+        message={deleteTarget ? `Delete stream "${deleteTarget.title}"? Running relays will be stopped.` : ""}
+        confirmLabel="Delete"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          setDeleteTarget(null);
+          void runAction(() => api.deleteStream(target.id));
+        }}
+      />
     </div>
   );
 }

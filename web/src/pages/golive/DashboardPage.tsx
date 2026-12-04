@@ -6,6 +6,7 @@ import { useEvents } from "@/context/EventsContext";
 import { formatBitrate, formatBytes, formatDuration, formatTimestamp, statusColor } from "@/lib/format";
 import { ApexChart } from "@/components/common/ApexChart";
 import { ComponentCard } from "@/components/common/ComponentCard";
+import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -112,11 +113,7 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-error-500 bg-error-50 p-4 text-sm text-error-700 dark:bg-error-500/15 dark:text-error-400">
-          {error}
-        </div>
-      )}
+      {error && <Alert variant="error" title="Dashboard Error" message={error} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">

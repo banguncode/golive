@@ -7,6 +7,7 @@ import { ComponentCard } from "@/components/common/ComponentCard";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -15,6 +16,7 @@ export function AdminUsersPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"user" | "admin">("user");
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -66,8 +68,10 @@ export function AdminUsersPage() {
     }
   };
 
-  const remove = async (u: User) => {
-    if (!window.confirm(`Delete user "${u.username}" and all of their streams?`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const u = deleteTarget;
+    setDeleteTarget(null);
     setError("");
     try {
       await api.deleteUser(u.id);
@@ -152,7 +156,7 @@ export function AdminUsersPage() {
                         <Button size="sm" variant="outline" disabled={self} onClick={() => void toggleStatus(u)}>
                           {u.status === "active" ? "Disable" : "Enable"}
                         </Button>
-                        <Button size="sm" variant="ghost" className="text-error-600" disabled={self} onClick={() => void remove(u)}>
+                        <Button size="sm" variant="ghost" className="text-error-600" disabled={self} onClick={() => setDeleteTarget(u)}>
                           Delete
                         </Button>
                       </div>
@@ -189,6 +193,14 @@ export function AdminUsersPage() {
           </table>
         </div>
       </ComponentCard>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete User"
+        message={deleteTarget ? `Delete user "${deleteTarget.username}" and all of their streams?` : ""}
+        confirmLabel="Delete User"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

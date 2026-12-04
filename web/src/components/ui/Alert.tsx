@@ -1,47 +1,146 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+
+export type AlertVariant = "default" | "success" | "error" | "warning" | "info";
 
 interface AlertProps {
-  variant: "success" | "error" | "warning" | "info";
+  variant?: AlertVariant;
   title: string;
   message: ReactNode;
+  linkHref?: string;
+  linkText?: string;
   className?: string;
 }
 
-const styles = {
+const styles: Record<AlertVariant, { box: string; icon: string }> = {
+  default: {
+    box: "border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1E2634]",
+    icon: "text-gray-500 dark:text-gray-400",
+  },
   success: {
-    box: "border-success-500 bg-success-50 dark:border-success-500/30 dark:bg-success-500/15",
-    icon: "text-success-500",
+    box: "border-green-500 bg-green-50 dark:border-green-500/30 dark:bg-green-500/10",
+    icon: "text-green-500 dark:text-green-400",
   },
   error: {
-    box: "border-error-500 bg-error-50 dark:border-error-500/30 dark:bg-error-500/15",
-    icon: "text-error-500",
+    box: "border-red-500 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10",
+    icon: "text-red-500 dark:text-red-400",
   },
   warning: {
-    box: "border-warning-500 bg-warning-50 dark:border-warning-500/30 dark:bg-warning-500/15",
-    icon: "text-warning-500",
+    box: "border-amber-500 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10",
+    icon: "text-amber-500 dark:text-amber-400",
   },
   info: {
-    box: "border-blue-light-500 bg-blue-light-50 dark:border-blue-light-500/30 dark:bg-blue-light-500/15",
-    icon: "text-blue-light-500",
+    box: "border-sky-500 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10",
+    icon: "text-sky-500 dark:text-sky-400",
   },
 };
 
-export function Alert({ variant, title, message, className = "" }: AlertProps) {
+function AlertIcon({ variant }: { variant: AlertVariant }) {
+  switch (variant) {
+    case "success":
+      return (
+        <svg
+          className="size-5"
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M16 9l-5.5 5.5L8 12" />
+        </svg>
+      );
+    case "error":
+      return (
+        <svg
+          className="size-5"
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 16h.01M12 8v4M15.312 2a2 2 0 011.414.586l4.688 4.688A2 2 0 0122 8.688v6.624a2 2 0 01-.586 1.414l-4.688 4.688a2 2 0 01-1.414.586H8.688a2 2 0 01-1.414-.586l-4.688-4.688A2 2 0 012 15.312V8.688a2 2 0 01.586-1.414l4.688-4.688A2 2 0 018.688 2z" />
+        </svg>
+      );
+    case "warning":
+      return (
+        <svg
+          className="size-5"
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21.73 18l-8-14a2 2 0 00-3.48 0l-8 14A2 2 0 004 21h16a2 2 0 001.73-3M12 9v4M12 17h.01" />
+        </svg>
+      );
+    case "info":
+    case "default":
+    default:
+      return (
+        <svg
+          className="size-5"
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4M12 8h.01" />
+        </svg>
+      );
+  }
+}
+
+export function Alert({
+  variant = "default",
+  title,
+  message,
+  linkHref,
+  linkText = "Learn more",
+  className = "",
+}: AlertProps) {
   const s = styles[variant];
   return (
-    <div className={`rounded-xl border p-4 ${s.box} ${className}`}>
+    <div
+      role="alert"
+      className={`rounded-xl border p-4 text-start text-sm text-gray-700 dark:text-gray-300 ${s.box} ${className}`}
+    >
       <div className="flex items-start gap-3">
         <div className={`mt-0.5 shrink-0 ${s.icon}`}>
-          <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            {variant === "success" && <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />}
-            {variant === "error" && <path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />}
-            {variant === "warning" && <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />}
-            {variant === "info" && <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />}
-          </svg>
+          <AlertIcon variant={variant} />
         </div>
         <div className="min-w-0 flex-1">
-          <h4 className="mb-1 text-sm font-semibold text-gray-800 dark:text-white/90">{title}</h4>
-          <div className="text-sm text-gray-600 dark:text-gray-300">{message}</div>
+          <h4 className="text-base font-medium text-gray-800 dark:text-white/90">{title}</h4>
+          <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">{message}</div>
+          {linkHref && (
+            <Link
+              to={linkHref}
+              className="mt-3 inline-block text-sm font-medium text-gray-500 underline dark:text-gray-400"
+            >
+              {linkText}
+            </Link>
+          )}
         </div>
       </div>
     </div>

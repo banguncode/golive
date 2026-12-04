@@ -10,12 +10,63 @@ export function AlertsPage() {
   return (
     <div className="space-y-6">
       <PageBreadcrumb title="Alerts" />
-      <ComponentCard title="Alert Variants">
+      <ComponentCard title="Default Alert">
         <div className="space-y-4">
+          <Alert
+            variant="default"
+            title="Default Message"
+            message="Be cautious when performing this action."
+            linkHref="/"
+          />
+          <Alert variant="default" title="Default Message" message="Be cautious when performing this action." />
+        </div>
+      </ComponentCard>
+      <ComponentCard title="Success Alert">
+        <div className="space-y-4">
+          <Alert
+            variant="success"
+            title="Success Message"
+            message="Relay connected and streaming at target bitrate."
+            linkHref="/"
+          />
           <Alert variant="success" title="Success Message" message="Relay connected and streaming at target bitrate." />
+        </div>
+      </ComponentCard>
+      <ComponentCard title="Warning Alert">
+        <div className="space-y-4">
+          <Alert
+            variant="warning"
+            title="Warning Message"
+            message="Source frame rate dropped below target threshold."
+            linkHref="/"
+          />
           <Alert variant="warning" title="Warning Message" message="Source frame rate dropped below target threshold." />
+        </div>
+      </ComponentCard>
+      <ComponentCard title="Error Alert">
+        <div className="space-y-4">
+          <Alert
+            variant="error"
+            title="Error Message"
+            message="Upstream RTMP server closed the connection."
+            linkHref="/"
+          />
           <Alert variant="error" title="Error Message" message="Upstream RTMP server closed the connection." />
-          <Alert variant="info" title="Info Message" message="Local HLS loopback segments are automatically purged on stop." />
+        </div>
+      </ComponentCard>
+      <ComponentCard title="Info Alert">
+        <div className="space-y-4">
+          <Alert
+            variant="info"
+            title="Info Message"
+            message="Local HLS loopback segments are automatically purged on stop."
+            linkHref="/"
+          />
+          <Alert
+            variant="info"
+            title="Info Message"
+            message="Local HLS loopback segments are automatically purged on stop."
+          />
         </div>
       </ComponentCard>
     </div>

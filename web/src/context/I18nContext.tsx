@@ -26,6 +26,7 @@ const dictionaries = {
     "header.noEvents": "No recent relay events.",
     "header.openLogs": "Open Logs & Diagnostics",
     "header.account": "account",
+    "header.language": "Language",
 
     "common.refresh": "Refresh",
     "common.cancel": "Cancel",
@@ -166,6 +167,7 @@ const dictionaries = {
     "header.noEvents": "Belum ada aktivitas relay terbaru.",
     "header.openLogs": "Buka Log & Diagnostik",
     "header.account": "akun",
+    "header.language": "Bahasa",
 
     "common.refresh": "Muat Ulang",
     "common.cancel": "Batal",

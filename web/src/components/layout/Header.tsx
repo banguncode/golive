@@ -22,7 +22,8 @@ export function Header({ onToggleSidebar }: HeaderProps) {
   const { connected, recentLogs, clearRecentLogs } = useEvents();
   const navigate = useNavigate();
 
-  const [openMenu, setOpenMenu] = useState<"lang" | "notif" | "user" | null>(null);
+  const [openMenu, setOpenMenu] = useState<"notif" | "user" | null>(null);
+  const [langSubOpen, setLangSubOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement | null>(null);
   const rightRef = useRef<HTMLDivElement | null>(null);
@@ -34,11 +35,13 @@ export function Header({ onToggleSidebar }: HeaderProps) {
         searchRef.current?.focus();
       } else if (e.key === "Escape") {
         setOpenMenu(null);
+        setLangSubOpen(false);
       }
     };
     const onPointerDown = (e: MouseEvent) => {
       if (rightRef.current && !rightRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
+        setLangSubOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -119,86 +122,6 @@ export function Header({ onToggleSidebar }: HeaderProps) {
             {connected ? t("header.sseLive") : t("header.sseOffline")}
           </Badge>
 
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenMenu((m) => (m === "lang" ? null : "lang"))}
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "lang"}
-              aria-label="Language"
-              className="relative inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-gray-300 bg-transparent px-3 text-sm font-medium text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px lg:h-11 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
-            >
-              <img
-                src={activeLang.flag}
-                alt={activeLang.name}
-                className="size-5 shrink-0 overflow-hidden rounded-full object-cover"
-              />
-              <span className="text-xs font-semibold uppercase">{activeLang.code}</span>
-              <svg
-                className={`size-4 text-gray-500 transition-transform duration-200 dark:text-gray-400 ${
-                  openMenu === "lang" ? "rotate-180" : ""
-                }`}
-                viewBox="0 0 20 20"
-                fill="none"
-              >
-                <path
-                  d="M4.792 7.396L10 12.604l5.208-5.208"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-
-            {openMenu === "lang" && (
-              <div
-                role="menu"
-                className="absolute right-0 mt-2.5 flex w-52 flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-2 shadow-theme-lg dark:border-gray-800 dark:bg-[#1E2635]"
-              >
-                {languages.map((item) => {
-                  const active = item.code === lang;
-                  return (
-                    <button
-                      key={item.code}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setLang(item.code);
-                        setOpenMenu(null);
-                      }}
-                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium transition-colors duration-150 ${
-                        active
-                          ? "bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
-                          : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <img
-                          src={item.flag}
-                          alt={item.name}
-                          className="size-5 shrink-0 overflow-hidden rounded-full object-cover"
-                        />
-                        <span className="truncate">{item.name}</span>
-                      </span>
-                      {active && (
-                        <svg className="size-4 shrink-0 text-brand-500 dark:text-brand-400" viewBox="0 0 16 16" fill="none">
-                          <path
-                            d="M13.3334 4L6.00008 11.3333L2.66675 8"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
           <button
             type="button"
             onClick={toggleDarkMode}
@@ -231,7 +154,10 @@ export function Header({ onToggleSidebar }: HeaderProps) {
           <div className="relative">
             <button
               type="button"
-              onClick={() => setOpenMenu((m) => (m === "notif" ? null : "notif"))}
+              onClick={() => {
+                setOpenMenu((m) => (m === "notif" ? null : "notif"));
+                setLangSubOpen(false);
+              }}
               aria-label="Notifications"
               className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px lg:size-11 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
             >
@@ -284,7 +210,10 @@ export function Header({ onToggleSidebar }: HeaderProps) {
           <div className="relative">
             <button
               type="button"
-              onClick={() => setOpenMenu((m) => (m === "user" ? null : "user"))}
+              onClick={() => {
+                setOpenMenu((m) => (m === "user" ? null : "user"));
+                setLangSubOpen(false);
+              }}
               aria-haspopup="menu"
               aria-expanded={openMenu === "user"}
               aria-label="User menu"
@@ -330,7 +259,10 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                 <Link
                   to="/profile"
                   role="menuitem"
-                  onClick={() => setOpenMenu(null)}
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setLangSubOpen(false);
+                  }}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors duration-200 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-200"
                 >
                   <svg
@@ -351,6 +283,90 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                   <span>{t("nav.profile")}</span>
                 </Link>
 
+                <div
+                  className="relative"
+                  onMouseEnter={() => setLangSubOpen(true)}
+                  onMouseLeave={() => setLangSubOpen(false)}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-haspopup="menu"
+                    aria-expanded={langSubOpen}
+                    onClick={() => setLangSubOpen((v) => !v)}
+                    className={`group flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors duration-200 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-200 ${
+                      langSubOpen ? "bg-gray-100 dark:bg-white/5" : ""
+                    }`}
+                  >
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      className="size-6 text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300"
+                    >
+                      <path
+                        d="M12.001 2.75a9.25 9.25 0 019.25 9.25A9.25 9.25 0 0112 21.25m0-18.5A9.25 9.25 0 002.751 12a9.25 9.25 0 009.25 9.25m0-18.5c2.209 0 4 4.141 4 9.25 0 5.107-1.791 9.25-4 9.25m0-18.5c-2.209 0-3.999 4.141-3.999 9.25 0 5.107 1.79 9.25 3.999 9.25M3.246 9h17.508M3.246 15h17.508"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>{t("header.language")}</span>
+                    <span className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-xs font-medium text-gray-700 dark:border-gray-700 dark:bg-white/[0.03] dark:text-gray-300">
+                      <span className="uppercase">{activeLang.code}</span>
+                      <img
+                        src={activeLang.flag}
+                        alt={activeLang.name}
+                        className="size-3.5 shrink-0 overflow-hidden rounded-full object-cover"
+                      />
+                    </span>
+                  </button>
+
+                  {langSubOpen && (
+                    <div
+                      role="menu"
+                      className="top-0 right-full z-50 mt-1 flex w-full flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-2 shadow-theme-lg sm:absolute sm:mt-0 sm:me-2 sm:w-56 dark:border-gray-800 dark:bg-[#1E2635]"
+                    >
+                      {languages.map((item) => {
+                        const active = item.code === lang;
+                        return (
+                          <button
+                            key={item.code}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setLang(item.code);
+                              setLangSubOpen(false);
+                              setOpenMenu(null);
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium transition-colors duration-150 ${
+                              active
+                                ? "bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
+                                : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={`size-1.5 shrink-0 rounded-full transition-opacity ${
+                                  active ? "bg-brand-500 opacity-100 dark:bg-brand-400" : "opacity-0"
+                                }`}
+                              />
+                              <img
+                                src={item.flag}
+                                alt={item.name}
+                                className="size-5 shrink-0 overflow-hidden rounded-full object-cover"
+                              />
+                              <span className="truncate">{item.name}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <div className="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700" />
 
                 <button
@@ -358,6 +374,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                   role="menuitem"
                   onClick={() => {
                     setOpenMenu(null);
+                    setLangSubOpen(false);
                     void logout();
                   }}
                   className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 transition-colors duration-200 hover:bg-red-50 hover:text-red-600 focus:bg-red-50 focus:text-red-600 dark:text-red-400 dark:hover:bg-red-500/10 dark:hover:text-red-400"

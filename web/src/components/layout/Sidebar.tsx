@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
@@ -10,10 +9,9 @@ interface SidebarProps {
 
 interface NavItem {
   label: string;
-  to?: string;
+  to: string;
   adminOnly?: boolean;
-  icon: "grid" | "radio" | "activity" | "tv" | "wifi" | "terminal" | "clock" | "music" | "users" | "user" | "calendar" | "list" | "table" | "page" | "chart" | "box";
-  children?: { label: string; to: string }[];
+  icon: "grid" | "radio" | "activity" | "tv" | "wifi" | "terminal" | "clock" | "music" | "users" | "user";
 }
 
 const mainNav: NavItem[] = [
@@ -27,40 +25,6 @@ const mainNav: NavItem[] = [
   { label: "BGM Library", to: "/bgm", icon: "music" },
   { label: "Users & Audit", to: "/admin/users", icon: "users", adminOnly: true },
   { label: "Profile", to: "/profile", icon: "user" },
-];
-
-const templateNav: NavItem[] = [
-  { label: "Calendar", to: "/ui/calendar", icon: "calendar" },
-  { label: "Form Elements", to: "/ui/forms", icon: "list" },
-  { label: "Basic Tables", to: "/ui/tables", icon: "table" },
-  {
-    label: "Charts",
-    icon: "chart",
-    children: [
-      { label: "Line Chart", to: "/ui/charts/line" },
-      { label: "Bar Chart", to: "/ui/charts/bar" },
-    ],
-  },
-  {
-    label: "UI Elements",
-    icon: "box",
-    children: [
-      { label: "Alerts", to: "/ui/elements/alerts" },
-      { label: "Avatars", to: "/ui/elements/avatars" },
-      { label: "Badges", to: "/ui/elements/badges" },
-      { label: "Buttons", to: "/ui/elements/buttons" },
-      { label: "Images", to: "/ui/elements/images" },
-      { label: "Videos", to: "/ui/elements/videos" },
-    ],
-  },
-  {
-    label: "Pages",
-    icon: "page",
-    children: [
-      { label: "Blank Page", to: "/ui/blank" },
-      { label: "404 Error", to: "/ui/404" },
-    ],
-  },
 ];
 
 function NavIcon({ name }: { name: NavItem["icon"] }) {
@@ -137,55 +101,14 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
           <path strokeLinecap="round" strokeLinejoin="round" d="M20 21a8 8 0 10-16 0" />
         </svg>
       );
-    case "calendar":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <rect x="3" y="4" width="18" height="18" rx="2" />
-          <path strokeLinecap="round" d="M16 2v4M8 2v4M3 10h18" />
-        </svg>
-      );
-    case "list":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-        </svg>
-      );
-    case "table":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <path d="M3 9h18M3 15h18M9 3v18" />
-        </svg>
-      );
-    case "chart":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M18 20V10M12 20V4M6 20v-6" />
-        </svg>
-      );
-    case "box":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-        </svg>
-      );
-    case "page":
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M14 2v6h6" />
-        </svg>
-      );
   }
 }
 
 export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
 
-  const isActive = (to?: string) => {
-    if (!to) return false;
+  const isActive = (to: string) => {
     if (to === "/") return pathname === "/";
     return pathname === to || pathname.startsWith(to + "/");
   };
@@ -203,57 +126,10 @@ export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
       <ul className="flex flex-col gap-1">
         {items.map((item) => {
           if (item.adminOnly && user?.role !== "admin") return null;
-          if (item.children) {
-            const childActive = item.children.some((c) => isActive(c.to));
-            const expanded = openGroup === item.label || childActive;
-            return (
-              <li key={item.label}>
-                <button
-                  type="button"
-                  onClick={() => setOpenGroup(expanded ? null : item.label)}
-                  className={`menu-item w-full ${
-                    childActive ? "menu-item-active" : "menu-item-inactive"
-                  } ${collapsed ? "xl:justify-center" : ""}`}
-                >
-                  <NavIcon name={item.icon} />
-                  <span className={`menu-item-text ${collapsed ? "xl:hidden" : ""}`}>{item.label}</span>
-                  <svg
-                    className={`ms-auto size-4 transition-transform ${expanded ? "rotate-180" : ""} ${
-                      collapsed ? "xl:hidden" : ""
-                    }`}
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 7.5L10 12.5L15 7.5" />
-                  </svg>
-                </button>
-                {expanded && (
-                  <ul className={`mt-1.5 flex flex-col gap-1 ps-9 ${collapsed ? "xl:hidden" : ""}`}>
-                    {item.children.map((child) => (
-                      <li key={child.to}>
-                        <Link
-                          to={child.to}
-                          onClick={onClose}
-                          className={`menu-dropdown-item ${
-                            isActive(child.to) ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"
-                          }`}
-                        >
-                          {child.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          }
-
           return (
             <li key={item.label}>
               <Link
-                to={item.to!}
+                to={item.to}
                 onClick={onClose}
                 className={`menu-item ${isActive(item.to) ? "menu-item-active" : "menu-item-inactive"} ${
                   collapsed ? "xl:justify-center" : ""
@@ -296,7 +172,6 @@ export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
         <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto duration-300 ease-linear">
           <nav aria-label="Main navigation">
             {renderGroup("Broadcast", mainNav)}
-            {renderGroup("TailAdmin UI", templateNav)}
           </nav>
         </div>
 

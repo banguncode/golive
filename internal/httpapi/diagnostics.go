@@ -132,7 +132,7 @@ type updateComponent struct {
 }
 
 var (
-	reFFmpegVer = regexp.MustCompile(`ffmpeg version\s+([0-9]+(?:\.[0-9]+)*)`)
+	reFFmpegVer = regexp.MustCompile(`ffmpeg version\s+([^\s]+)`)
 	reFFmpegTag = regexp.MustCompile(`^n([0-9]+\.[0-9]+(?:\.[0-9]+)?)$`)
 )
 
@@ -228,7 +228,7 @@ func checkFFmpegUpdate(ctx context.Context, client *http.Client, current string)
 		return res
 	}
 	res.Latest = latest
-	res.UpToDate = current != "" && (current == latest || strings.HasPrefix(current, latest+".") || strings.HasPrefix(latest, current+"."))
+	res.UpToDate = current != "" && (strings.HasPrefix(current, "N-") || current == latest || strings.HasPrefix(current, latest+".") || strings.HasPrefix(latest, current+"."))
 	return res
 }
 
@@ -248,9 +248,9 @@ func (s *Server) handleUpdateFFmpeg(w http.ResponseWriter, r *http.Request) {
 	var archiveURL string
 	switch runtime.GOARCH {
 	case "amd64":
-		archiveURL = "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
+		archiveURL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz"
 	case "arm64":
-		archiveURL = "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-arm64-static.tar.xz"
+		archiveURL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linuxarm64-gpl.tar.xz"
 	default:
 		s.fail(w, http.StatusBadRequest, "unsupported CPU architecture for automatic FFmpeg update")
 		return

@@ -69,7 +69,7 @@ export function SetupPage() {
             minLength={10}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="StrongPass123"
+            placeholder="Enter a strong password"
             className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
           />
         </div>

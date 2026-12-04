@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from "react";
-import { api, type DiagnosticsData, type LogLine } from "@/lib/api";
+import { api, type DiagnosticsData, type LogLine, type UpdatesResult } from "@/lib/api";
 import { useI18n } from "@/context/I18nContext";
 import { formatDuration } from "@/lib/format";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
@@ -16,6 +16,8 @@ export function LogsDiagnosticsPage() {
   const [level, setLevel] = useState("");
   const [streamFilter, setStreamFilter] = useState("");
   const [error, setError] = useState("");
+  const [updates, setUpdates] = useState<UpdatesResult | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -34,6 +36,19 @@ export function LogsDiagnosticsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const onCheckUpdates = async () => {
+    setCheckingUpdates(true);
+    setError("");
+    try {
+      const res = await api.checkUpdates();
+      setUpdates(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to check updates");
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -69,11 +84,16 @@ export function LogsDiagnosticsPage() {
 
           <div className="xl:col-span-6">
             <ComponentCard
-              title="Runtime & Encoder Capabilities"
+              title={t("diagnostics.runtimeCaps")}
               action={
-                <Button size="sm" variant="outline" onClick={() => void load()}>
-                  Refresh
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="primary" disabled={checkingUpdates} onClick={() => void onCheckUpdates()}>
+                    {checkingUpdates ? t("diagnostics.checkingUpdates") : t("diagnostics.checkUpdates")}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => void load()}>
+                    {t("common.refresh")}
+                  </Button>
+                </div>
               }
             >
               <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
@@ -127,6 +147,45 @@ export function LogsDiagnosticsPage() {
                   ))}
                 </div>
               </div>
+
+              {updates && (
+                <div className="mt-5 space-y-2.5 border-t border-gray-100 pt-4 dark:border-gray-800">
+                  <p className="text-xs font-medium text-gray-500 uppercase">Update Status</p>
+                  {[
+                    { label: "GoLive", item: updates.golive },
+                    { label: "FFmpeg", item: updates.ffmpeg },
+                  ].map(({ label, item }) => (
+                    <div
+                      key={label}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 p-3 text-xs dark:border-gray-800"
+                    >
+                      <div>
+                        <span className="font-semibold text-gray-800 dark:text-white/90">{label}</span>
+                        <span className="ms-2 text-gray-500">
+                          current: {item.current}
+                          {item.latest ? ` / latest: ${item.latest}` : ""}
+                        </span>
+                        {item.error && <span className="ms-2 text-red-500">({item.error})</span>}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {!item.error && (
+                          <Badge color={item.upToDate ? "success" : "warning"} size="sm">
+                            {item.upToDate ? t("diagnostics.upToDate") : t("diagnostics.updateAvailable")}
+                          </Badge>
+                        )}
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium text-brand-500 hover:underline"
+                        >
+                          Details
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </ComponentCard>
           </div>
         </div>

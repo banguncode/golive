@@ -2,8 +2,10 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"os/exec"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -100,4 +102,121 @@ func orDash(v, alt string) string {
 		return alt
 	}
 	return v
+}
+
+type updateComponent struct {
+	Current  string `json:"current"`
+	Latest   string `json:"latest"`
+	UpToDate bool   `json:"upToDate"`
+	URL      string `json:"url"`
+	Error    string `json:"error,omitempty"`
+}
+
+var (
+	reFFmpegVer = regexp.MustCompile(`ffmpeg version\s+([0-9]+(?:\.[0-9]+)*)`)
+	reFFmpegTag = regexp.MustCompile(`^n([0-9]+\.[0-9]+(?:\.[0-9]+)?)$`)
+)
+
+func (s *Server) handleCheckUpdates(w http.ResponseWriter, r *http.Request) {
+	s.loadCaps()
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	client := &http.Client{Timeout: 8 * time.Second}
+	gl := checkGoLiveUpdate(ctx, client, s.version)
+	ff := checkFFmpegUpdate(ctx, client, parseFFmpegVersion(caps.ffmpeg))
+
+	s.json(w, http.StatusOK, map[string]any{
+		"checkedAt": time.Now().UTC().Format(time.RFC3339),
+		"golive":    gl,
+		"ffmpeg":    ff,
+	})
+}
+
+func fetchJSON(ctx context.Context, client *http.Client, rawURL string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "golive-update-checker")
+	req.Header.Set("Accept", "application/vnd.github+json")
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return http.ErrNotSupported
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+func checkGoLiveUpdate(ctx context.Context, client *http.Client, current string) updateComponent {
+	res := updateComponent{
+		Current: current,
+		URL:     "https://github.com/banguncode/golive",
+	}
+	var rel struct {
+		TagName string `json:"tag_name"`
+		HTMLURL string `json:"html_url"`
+	}
+	if err := fetchJSON(ctx, client, "https://api.github.com/repos/banguncode/golive/releases/latest", &rel); err == nil && rel.TagName != "" {
+		res.Latest = rel.TagName
+		if rel.HTMLURL != "" {
+			res.URL = rel.HTMLURL
+		}
+		res.UpToDate = strings.TrimPrefix(current, "v") == strings.TrimPrefix(rel.TagName, "v")
+		return res
+	}
+	var commit struct {
+		SHA     string `json:"sha"`
+		HTMLURL string `json:"html_url"`
+	}
+	if err := fetchJSON(ctx, client, "https://api.github.com/repos/banguncode/golive/commits/main", &commit); err == nil && len(commit.SHA) >= 7 {
+		res.Latest = commit.SHA[:7]
+		if commit.HTMLURL != "" {
+			res.URL = commit.HTMLURL
+		}
+		res.UpToDate = current == res.Latest
+		return res
+	}
+	res.Error = "unable to reach GitHub API"
+	return res
+}
+
+func checkFFmpegUpdate(ctx context.Context, client *http.Client, current string) updateComponent {
+	res := updateComponent{
+		Current: orDash(current, "unknown"),
+		URL:     "https://ffmpeg.org/download.html",
+	}
+	var tags []struct {
+		Name string `json:"name"`
+	}
+	if err := fetchJSON(ctx, client, "https://api.github.com/repos/FFmpeg/FFmpeg/tags?per_page=30", &tags); err != nil {
+		res.Error = "unable to check FFmpeg releases"
+		return res
+	}
+	latest := ""
+	for _, t := range tags {
+		m := reFFmpegTag.FindStringSubmatch(t.Name)
+		if len(m) == 2 {
+			latest = m[1]
+			break
+		}
+	}
+	if latest == "" {
+		res.Error = "no release tag found"
+		return res
+	}
+	res.Latest = latest
+	res.UpToDate = current != "" && (current == latest || strings.HasPrefix(current, latest+".") || strings.HasPrefix(latest, current+"."))
+	return res
+}
+
+func parseFFmpegVersion(banner string) string {
+	m := reFFmpegVer.FindStringSubmatch(banner)
+	if len(m) == 2 {
+		return m[1]
+	}
+	return ""
 }

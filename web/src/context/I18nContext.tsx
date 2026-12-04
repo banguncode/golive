@@ -116,6 +116,10 @@ const dictionaries = {
     "diagnostics.runtimeCaps": "Runtime & Encoder Capabilities",
     "diagnostics.eventLogs": "Event Logs",
     "diagnostics.allLevels": "All Levels",
+    "diagnostics.checkUpdates": "Check Updates",
+    "diagnostics.checkingUpdates": "Checking...",
+    "diagnostics.upToDate": "Up to date",
+    "diagnostics.updateAvailable": "Update available",
 
     "history.title": "Stream History",
     "history.cardTitle": "Session History",
@@ -259,6 +263,10 @@ const dictionaries = {
     "diagnostics.runtimeCaps": "Runtime & Kemampuan Encoder",
     "diagnostics.eventLogs": "Log Aktivitas",
     "diagnostics.allLevels": "Semua Level",
+    "diagnostics.checkUpdates": "Cek Pembaruan",
+    "diagnostics.checkingUpdates": "Memeriksa...",
+    "diagnostics.upToDate": "Terbaru",
+    "diagnostics.updateAvailable": "Pembaruan tersedia",
 
     "history.title": "Riwayat Siaran",
     "history.cardTitle": "Riwayat Sesi",

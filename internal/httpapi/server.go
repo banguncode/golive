@@ -122,6 +122,7 @@ func (s *Server) routes(m *http.ServeMux) {
 	m.HandleFunc("DELETE /api/history/{id}", req(s.handleHistoryDelete))
 	m.HandleFunc("GET /api/logs", req(s.handleLogs))
 	m.HandleFunc("GET /api/diagnostics", req(s.handleDiagnostics))
+	m.HandleFunc("GET /api/diagnostics/updates", req(s.handleCheckUpdates))
 
 	m.HandleFunc("GET /api/bgm", req(s.handleBGMList))
 	m.HandleFunc("POST /api/bgm", req(s.handleBGMUpload))

@@ -218,6 +218,20 @@ export interface DiagnosticsData {
   };
 }
 
+export interface UpdateComponent {
+  current: string;
+  latest: string;
+  upToDate: boolean;
+  url: string;
+  error?: string;
+}
+
+export interface UpdatesResult {
+  checkedAt: string;
+  golive: UpdateComponent;
+  ffmpeg: UpdateComponent;
+}
+
 export interface BgmItem {
   name: string;
   label: string;
@@ -363,6 +377,7 @@ export const api = {
     return request<{ logs: LogLine[] }>(qs ? `/api/logs?${qs}` : "/api/logs");
   },
   diagnostics: () => request<DiagnosticsData>("/api/diagnostics"),
+  checkUpdates: () => request<UpdatesResult>("/api/diagnostics/updates"),
 
   listBgm: () => request<{ files: BgmItem[] }>("/api/bgm"),
   uploadBgm: (file: File) => {

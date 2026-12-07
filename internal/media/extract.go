@@ -89,12 +89,21 @@ func MatchStreamURL(raw, contentType string) (string, bool) {
 var reEmbeddedStream = regexp.MustCompile(`https?://[^\s"'<>\\]+\.(?:flv|m3u8)(?:\?[^\s"'<>\\]*)?`)
 
 // ScanStreamURLsInText finds the first direct .flv or .m3u8 URL embedded in an
-// HTML or JSON payload, normalizing common JSON/HTML escapes first.
+// HTML or JSON payload, normalizing single- and double-escaped JSON/HTML sequences.
 func ScanStreamURLsInText(body string) (string, string, bool) {
 	if body == "" {
 		return "", "", false
 	}
 	normalized := strings.NewReplacer(
+		`\\u002F`, `/`,
+		`\\u002f`, `/`,
+		`\\u0026`, `&`,
+		`\\u003D`, `=`,
+		`\\u003d`, `=`,
+		`\\u003F`, `?`,
+		`\\u003f`, `?`,
+		`\\/`, `/`,
+		`\"`, `"`,
 		`\u002F`, `/`,
 		`\u002f`, `/`,
 		`\u0026`, `&`,
@@ -135,19 +144,22 @@ func (e *Extractor) Extract(ctx context.Context, pageURL string, allowPrivate bo
 		}
 	}
 
-	if src, ok := e.extractFastHTTP(ctx, pageURL, allowPrivate); ok {
+	resolvedURL := pageURL
+	if src, finalURL, ok := e.extractFastHTTP(ctx, pageURL, allowPrivate); ok {
 		return src, nil
+	} else if finalURL != "" {
+		resolvedURL = finalURL
 	}
 
-	return e.extractWithBrowser(ctx, pageURL, allowPrivate)
+	return e.extractWithBrowser(ctx, resolvedURL, allowPrivate)
 }
 
-func (e *Extractor) extractFastHTTP(ctx context.Context, pageURL string, allowPrivate bool) (*Source, bool) {
-	fctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+func (e *Extractor) extractFastHTTP(ctx context.Context, pageURL string, allowPrivate bool) (*Source, string, bool) {
+	fctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
 	client := &http.Client{
-		Timeout: 8 * time.Second,
+		Timeout: 4 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
 				return errors.New("too many redirects")
@@ -161,7 +173,7 @@ func (e *Extractor) extractFastHTTP(ctx context.Context, pageURL string, allowPr
 
 	req, err := http.NewRequestWithContext(fctx, http.MethodGet, pageURL, nil)
 	if err != nil {
-		return nil, false
+		return nil, "", false
 	}
 	req.Header.Set("User-Agent", extractUA)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
@@ -169,29 +181,30 @@ func (e *Extractor) extractFastHTTP(ctx context.Context, pageURL string, allowPr
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, false
+		return nil, "", false
 	}
 	defer resp.Body.Close()
 
-	if typ, ok := MatchStreamURL(resp.Request.URL.String(), resp.Header.Get("Content-Type")); ok {
-		if src, err := ParseSource(ctx, resp.Request.URL.String(), typ, allowPrivate); err == nil {
-			return src, true
+	finalURL := resp.Request.URL.String()
+	if typ, ok := MatchStreamURL(finalURL, resp.Header.Get("Content-Type")); ok {
+		if src, err := ParseSource(ctx, finalURL, typ, allowPrivate); err == nil {
+			return src, finalURL, true
 		}
 	}
 
 	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil || len(bodyBytes) == 0 {
-		return nil, false
+		return nil, finalURL, false
 	}
 	candidate, typ, ok := ScanStreamURLsInText(string(bodyBytes))
 	if !ok {
-		return nil, false
+		return nil, finalURL, false
 	}
 	src, err := ParseSource(ctx, candidate, typ, allowPrivate)
 	if err != nil {
-		return nil, false
+		return nil, finalURL, false
 	}
-	return src, true
+	return src, finalURL, true
 }
 
 func (e *Extractor) extractWithBrowser(ctx context.Context, pageURL string, allowPrivate bool) (*Source, error) {
@@ -249,20 +262,50 @@ func (e *Extractor) extractWithBrowser(ctx context.Context, pageURL string, allo
 		})
 	}
 
-	tabCtx, tabCancel := chromedp.NewContext(allocCtx, chromedp.WithListener(func(ev any) {
+	var bodyMu sync.Mutex
+	inspectIDs := make(map[network.RequestID]struct{})
+	var tabCtx context.Context
+	var tabCancel context.CancelFunc
+	tabCtx, tabCancel = chromedp.NewContext(allocCtx, chromedp.WithListener(func(ev any) {
 		switch m := ev.(type) {
 		case *network.EventRequestWillBeSent:
 			if m.Request != nil {
 				tryMatch(m.Request.URL, "")
 			}
 		case *network.EventResponseReceived:
-			if m.Response != nil {
-				ct, _ := m.Response.Headers["content-type"].(string)
-				if ct == "" {
-					ct, _ = m.Response.Headers["Content-Type"].(string)
-				}
-				tryMatch(m.Response.URL, ct)
+			if m.Response == nil {
+				return
 			}
+			ct, _ := m.Response.Headers["content-type"].(string)
+			if ct == "" {
+				ct, _ = m.Response.Headers["Content-Type"].(string)
+			}
+			tryMatch(m.Response.URL, ct)
+			mime := strings.ToLower(m.Response.MimeType + " " + ct)
+			if m.Type == network.ResourceTypeXHR || m.Type == network.ResourceTypeFetch || m.Type == network.ResourceTypeDocument ||
+				strings.Contains(mime, "json") || strings.Contains(mime, "html") {
+				bodyMu.Lock()
+				inspectIDs[m.RequestID] = struct{}{}
+				bodyMu.Unlock()
+			}
+		case *network.EventLoadingFinished:
+			bodyMu.Lock()
+			_, wanted := inspectIDs[m.RequestID]
+			delete(inspectIDs, m.RequestID)
+			bodyMu.Unlock()
+			if !wanted || m.EncodedDataLength <= 0 || m.EncodedDataLength > 2<<20 {
+				return
+			}
+			reqID := m.RequestID
+			go func() {
+				res, err := chromedp.Call(tabCtx, network.GetResponseBody, network.GetResponseBodyParams{RequestID: reqID})
+				if err != nil || len(res.Body) == 0 {
+					return
+				}
+				if candidate, _, ok := ScanStreamURLsInText(string(res.Body)); ok {
+					tryMatch(candidate, "")
+				}
+			}()
 		}
 	}))
 	defer tabCancel()
@@ -273,13 +316,11 @@ func (e *Extractor) extractWithBrowser(ctx context.Context, pageURL string, allo
 		{URLPattern: "*://*:*/*.jpeg", Block: true},
 		{URLPattern: "*://*:*/*.webp", Block: true},
 		{URLPattern: "*://*:*/*.gif", Block: true},
-		{URLPattern: "*://*:*/*.svg", Block: true},
 		{URLPattern: "*://*:*/*.ico", Block: true},
 		{URLPattern: "*://*:*/*.woff", Block: true},
 		{URLPattern: "*://*:*/*.woff2", Block: true},
 		{URLPattern: "*://*:*/*.ttf", Block: true},
 		{URLPattern: "*://*:*/*.eot", Block: true},
-		{URLPattern: "*://*:*/*.css", Block: true},
 	}
 
 	navDone := make(chan error, 1)

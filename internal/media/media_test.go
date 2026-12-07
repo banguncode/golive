@@ -237,6 +237,12 @@ func TestScanStreamURLsInText(t *testing.T) {
 			ok:       true,
 		},
 		{
+			name:     "tiktok double escaped stream_data",
+			body:     `{"stream_data":"{\"data\":{\"origin\":{\"main\":{\"flv\":\"https:\\u002F\\u002Fpull-flv-f10-sg01.tiktokcdn.com\\u002Fstage\\u002Fstream-2138165168718217285_sd5cr.flv?_session_id=074\\u0026expire=1797585248\"}}}}"}`,
+			wantType: TypeFLV,
+			ok:       true,
+		},
+		{
 			name:     "no stream url",
 			body:     `<html><body>hello</body></html>`,
 			wantType: "",

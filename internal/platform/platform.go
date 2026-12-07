@@ -15,7 +15,8 @@ type Preset struct {
 var Presets = []Preset{
 	{ID: "youtube", Name: "YouTube Live", IngestURL: "rtmp://a.rtmp.youtube.com/live2/", OutputProtocol: "rtmp", Description: "Stream to YouTube Live"},
 	{ID: "facebook", Name: "Facebook Live", IngestURL: "rtmps://live-api-s.facebook.com:443/rtmp/", OutputProtocol: "rtmp", Description: "Stream to Facebook Live"},
-	{ID: "tiktok", Name: "TikTok Live", IngestURL: "rtmp://live.tiktok.com/live/", OutputProtocol: "rtmp", Description: "Stream to TikTok Live"},
+	{ID: "tiktok", Name: "TikTok Live", IngestURL: "rtmp://live.tiktok.com/live/", OutputProtocol: "rtmp", Description: "Stream to TikTok Live", Editable: true},
+	{ID: "shopee", Name: "Shopee Live", IngestURL: "", OutputProtocol: "rtmp", Description: "Stream to Shopee Live", Editable: true},
 	{ID: "twitch", Name: "Twitch", IngestURL: "rtmp://live.twitch.tv/app/", OutputProtocol: "rtmp", Description: "Stream to Twitch"},
 	{ID: "custom", Name: "Custom", IngestURL: "", OutputProtocol: "rtmp", Description: "Custom RTMP, HLS PUT or SRT endpoint", Editable: true},
 }

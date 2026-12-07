@@ -17,27 +17,28 @@ import (
 )
 
 type streamInput struct {
-	Title           string  `json:"title"`
-	SourceURL       string  `json:"sourceUrl"`
-	SourceType      string  `json:"sourceType"`
-	Platform        string  `json:"platform"`
-	DestinationURL  string  `json:"destinationUrl"`
-	OutputProtocol  string  `json:"outputProtocol"`
-	StreamKey       string  `json:"streamKey"`
-	Orientation     string  `json:"orientation"`
-	Resolution      string  `json:"resolution"`
-	FPS             int     `json:"fps"`
-	VideoBitrate    string  `json:"videoBitrate"`
-	AudioBitrate    string  `json:"audioBitrate"`
-	VideoCodec      string  `json:"videoCodec"`
-	AudioCodec      string  `json:"audioCodec"`
-	Preset          string  `json:"preset"`
-	BGMFile         string  `json:"bgmFile"`
-	BGMVolume       float64 `json:"bgmVolume"`
-	MuteSourceAudio bool    `json:"muteSourceAudio"`
-	Loopback        bool    `json:"loopback"`
-	AutoRestart     bool    `json:"autoRestart"`
-	MaxRestarts     int     `json:"maxRestarts"`
+	Title             string  `json:"title"`
+	SourceURL         string  `json:"sourceUrl"`
+	SourceType        string  `json:"sourceType"`
+	Platform          string  `json:"platform"`
+	PlatformAccountID string  `json:"platformAccountId"`
+	DestinationURL    string  `json:"destinationUrl"`
+	OutputProtocol    string  `json:"outputProtocol"`
+	StreamKey         string  `json:"streamKey"`
+	Orientation       string  `json:"orientation"`
+	Resolution        string  `json:"resolution"`
+	FPS               int     `json:"fps"`
+	VideoBitrate      string  `json:"videoBitrate"`
+	AudioBitrate      string  `json:"audioBitrate"`
+	VideoCodec        string  `json:"videoCodec"`
+	AudioCodec        string  `json:"audioCodec"`
+	Preset            string  `json:"preset"`
+	BGMFile           string  `json:"bgmFile"`
+	BGMVolume         float64 `json:"bgmVolume"`
+	MuteSourceAudio   bool    `json:"muteSourceAudio"`
+	Loopback          bool    `json:"loopback"`
+	AutoRestart       bool    `json:"autoRestart"`
+	MaxRestarts       int     `json:"maxRestarts"`
 }
 
 type streamView struct {
@@ -80,6 +81,18 @@ func (s *Server) build(ctx context.Context, in *streamInput, dst *store.Stream) 
 	if err != nil {
 		return err
 	}
+	if acctID := strings.TrimSpace(in.PlatformAccountID); acctID != "" {
+		acct, err := s.st.GetPlatformAccount(ctx, acctID, dst.UserID)
+		if err != nil {
+			return errors.New("selected platform account not found")
+		}
+		in.Platform = acct.Platform
+		in.DestinationURL = acct.RTMPURL
+		in.OutputProtocol = "rtmp"
+		if in.StreamKey == "" {
+			dst.StreamKeyEnc = acct.StreamKeyEnc
+		}
+	}
 	p, ok := platform.ByID(in.Platform)
 	if !ok {
 		return errors.New("unknown platform")
@@ -87,8 +100,13 @@ func (s *Server) build(ctx context.Context, in *streamInput, dst *store.Stream) 
 	proto := p.OutputProtocol
 	dest := ""
 	if p.Editable {
-		proto = in.OutputProtocol
+		if in.OutputProtocol != "" {
+			proto = in.OutputProtocol
+		}
 		dest = strings.TrimSpace(in.DestinationURL)
+		if dest == "" {
+			dest = p.IngestURL
+		}
 		if _, err := media.ParseDestination(dest, proto); err != nil {
 			return err
 		}

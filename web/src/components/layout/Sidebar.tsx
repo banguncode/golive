@@ -12,12 +12,13 @@ interface NavItem {
   labelKey: MessageKey;
   to: string;
   adminOnly?: boolean;
-  icon: "grid" | "radio" | "activity" | "wifi" | "terminal" | "clock" | "music" | "users";
+  icon: "grid" | "radio" | "key" | "activity" | "wifi" | "terminal" | "clock" | "music" | "users";
 }
 
 const mainNav: NavItem[] = [
   { labelKey: "nav.dashboard", to: "/", icon: "grid" },
   { labelKey: "nav.streams", to: "/streams", icon: "radio" },
+  { labelKey: "nav.platforms", to: "/platforms", icon: "key" },
   { labelKey: "nav.telemetry", to: "/telemetry", icon: "activity" },
   { labelKey: "nav.signalTest", to: "/signal-test", icon: "wifi" },
   { labelKey: "nav.diagnostics", to: "/diagnostics", icon: "terminal" },
@@ -43,6 +44,13 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
         <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <circle cx="12" cy="12" r="2" />
           <path strokeLinecap="round" d="M16.24 7.76a6 6 0 010 8.49m-8.48-.01a6 6 0 010-8.49m11.31-2.82a10 10 0 010 14.14m-14.14 0a10 10 0 010-14.14" />
+        </svg>
+      );
+    case "key":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <circle cx="7.5" cy="15.5" r="4.5" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M11 12l9-9m-2 2l2 2m-4-1l2 2" />
         </svg>
       );
     case "activity":

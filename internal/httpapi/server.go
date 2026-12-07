@@ -111,6 +111,11 @@ func (s *Server) routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/streams/{id}/telemetry", req(s.handleTelemetry))
 	m.HandleFunc("GET /api/streams/{id}/logs", req(s.handleStreamLogs))
 
+	m.HandleFunc("GET /api/platforms", req(s.handlePlatformList))
+	m.HandleFunc("POST /api/platforms", req(s.handlePlatformCreate))
+	m.HandleFunc("PUT /api/platforms/{id}", req(s.handlePlatformUpdate))
+	m.HandleFunc("DELETE /api/platforms/{id}", req(s.handlePlatformDelete))
+
 	m.HandleFunc("POST /api/tools/extract", req(s.handleExtract))
 	m.HandleFunc("POST /api/tools/probe", req(s.handleProbe))
 	m.HandleFunc("POST /api/tools/loopback", req(s.handleLoopbackStart))

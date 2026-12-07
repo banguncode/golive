@@ -8,6 +8,7 @@ import { SignInPage } from "@/pages/auth/SignInPage";
 import { SetupPage } from "@/pages/auth/SetupPage";
 import { DashboardPage } from "@/pages/golive/DashboardPage";
 import { StreamsPage } from "@/pages/golive/StreamsPage";
+import { PlatformsPage } from "@/pages/golive/PlatformsPage";
 import { TelemetryPage } from "@/pages/golive/TelemetryPage";
 import { SignalTestPage } from "@/pages/golive/SignalTestPage";
 import { LogsDiagnosticsPage } from "@/pages/golive/LogsDiagnosticsPage";
@@ -51,6 +52,7 @@ function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/streams" element={<StreamsPage />} />
+        <Route path="/platforms" element={<PlatformsPage />} />
         <Route path="/telemetry" element={<TelemetryPage />} />
         <Route path="/signal-test" element={<SignalTestPage />} />
         <Route path="/loopback" element={<Navigate to="/signal-test" replace />} />

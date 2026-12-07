@@ -4,6 +4,7 @@ import {
   api,
   type BgmItem,
   type OptionsCatalog,
+  type PlatformAccount,
   type StreamInput,
   type StreamRecord,
 } from "@/lib/api";
@@ -44,10 +45,11 @@ const emptyForm: StreamInput = {
 
 export function StreamsPage() {
   const { t } = useI18n();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [streams, setStreams] = useState<StreamRecord[]>([]);
   const [options, setOptions] = useState<OptionsCatalog | null>(null);
   const [bgmFiles, setBgmFiles] = useState<BgmItem[]>([]);
+  const [platformAccounts, setPlatformAccounts] = useState<PlatformAccount[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState(params.get("q") || "");
   const [error, setError] = useState("");
@@ -63,10 +65,16 @@ export function StreamsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [sRes, oRes, bRes] = await Promise.all([api.listStreams(statusFilter), api.options(), api.listBgm()]);
+      const [sRes, oRes, bRes, pRes] = await Promise.all([
+        api.listStreams(statusFilter),
+        api.options(),
+        api.listBgm(),
+        api.listPlatforms(),
+      ]);
       setStreams(sRes.streams || []);
       setOptions(oRes);
       setBgmFiles(bRes.files || []);
+      setPlatformAccounts(pRes.accounts || []);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load streams");
@@ -76,6 +84,29 @@ export function StreamsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const acctId = params.get("account");
+    if (!acctId || platformAccounts.length === 0) return;
+    const acct = platformAccounts.find((a) => a.id === acctId);
+    if (!acct) return;
+    setEditing(null);
+    setModalError("");
+    setModalNotice(`Loaded saved ${acct.platform === "shopee" ? "Shopee Live" : "TikTok Live"} account: ${acct.label}`);
+    setForm({
+      ...emptyForm,
+      title: acct.label,
+      platform: acct.platform,
+      platformAccountId: acct.id,
+      destinationUrl: acct.rtmpUrl,
+      outputProtocol: "rtmp",
+      streamKey: "",
+    });
+    setModalOpen(true);
+    const next = new URLSearchParams(params);
+    next.delete("account");
+    setParams(next, { replace: true });
+  }, [params, setParams, platformAccounts]);
 
   const mergedStreams = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -391,13 +422,53 @@ export function StreamsPage() {
                   />
                 </div>
 
+                {platformAccounts.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                      Saved TikTok / Shopee Account (optional)
+                    </label>
+                    <SelectDropdown
+                      value={form.platformAccountId || ""}
+                      onChange={(id) => {
+                        if (!id) {
+                          setForm({ ...form, platformAccountId: "" });
+                          return;
+                        }
+                        const acct = platformAccounts.find((a) => a.id === id);
+                        if (!acct) return;
+                        setForm({
+                          ...form,
+                          platformAccountId: acct.id,
+                          platform: acct.platform,
+                          destinationUrl: acct.rtmpUrl,
+                          outputProtocol: "rtmp",
+                          streamKey: "",
+                        });
+                      }}
+                      options={[
+                        { label: "Manual platform / key", value: "" },
+                        ...platformAccounts.map((a) => ({
+                          label: `${a.platform === "shopee" ? "Shopee" : "TikTok"} - ${a.label} (${a.keyHint || "saved"})`,
+                          value: a.id,
+                        })),
+                      ]}
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Platform</label>
                   <SelectDropdown
                     value={form.platform}
                     onChange={(v) => {
                       const p = options?.platforms.find((x) => x.id === v);
-                      setForm({ ...form, platform: v, outputProtocol: p?.outputProtocol || "rtmp" });
+                      setForm({
+                        ...form,
+                        platform: v,
+                        platformAccountId: "",
+                        outputProtocol: p?.outputProtocol || "rtmp",
+                        destinationUrl: p?.ingestUrl || "",
+                      });
                     }}
                     options={(options?.platforms ?? []).map((p) => ({ label: p.name, value: p.id }))}
                   />
@@ -432,7 +503,12 @@ export function StreamsPage() {
 
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
-                    Stream Key {editing?.hasKey ? `(saved: ${editing.keyHint}, leave blank to keep)` : ""}
+                    Stream Key{" "}
+                    {form.platformAccountId
+                      ? "(using saved platform account key, leave blank to keep)"
+                      : editing?.hasKey
+                        ? `(saved: ${editing.keyHint}, leave blank to keep)`
+                        : ""}
                   </label>
                   <input
                     type="password"

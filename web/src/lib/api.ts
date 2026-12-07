@@ -87,6 +87,7 @@ export interface StreamInput {
   sourceUrl: string;
   sourceType: string;
   platform: string;
+  platformAccountId?: string;
   destinationUrl: string;
   outputProtocol: string;
   streamKey: string;
@@ -238,6 +239,25 @@ export interface BgmItem {
   size: number;
 }
 
+export interface PlatformAccount {
+  id: string;
+  userId: string;
+  platform: "tiktok" | "shopee";
+  label: string;
+  rtmpUrl: string;
+  hasKey: boolean;
+  keyHint: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlatformAccountInput {
+  platform: "tiktok" | "shopee";
+  label: string;
+  rtmpUrl: string;
+  streamKey?: string;
+}
+
 export interface AuditEntry {
   id: number;
   userId: string;
@@ -342,6 +362,17 @@ export const api = {
     ),
   streamLogs: (id: string) =>
     request<{ logs: LogLine[]; live: boolean }>(`/api/streams/${encodeURIComponent(id)}/logs`),
+
+  listPlatforms: () => request<{ accounts: PlatformAccount[] }>("/api/platforms"),
+  createPlatform: (input: PlatformAccountInput) =>
+    request<{ account: PlatformAccount }>("/api/platforms", { method: "POST", body: JSON.stringify(input) }),
+  updatePlatform: (id: string, input: PlatformAccountInput) =>
+    request<{ account: PlatformAccount }>(`/api/platforms/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
+  deletePlatform: (id: string) =>
+    request<{ ok: boolean }>(`/api/platforms/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   extract: (url: string) =>
     request<{ url: string; sourceType: string }>("/api/tools/extract", {

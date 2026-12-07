@@ -212,3 +212,46 @@ func TestMatchStreamURL(t *testing.T) {
 		}
 	}
 }
+
+func TestScanStreamURLsInText(t *testing.T) {
+	samples := []struct {
+		name, body, wantType string
+		ok                   bool
+	}{
+		{
+			name:     "tiktok json escaped flv",
+			body:     `{"flv_pull_url":{"FULL_HD1":"https:\/\/pull-flv-f10-sg01.tiktokcdn.com\/stage\/stream-2138165168718217285_sd5cr.flv?_session_id=074\u0026expire=1797585248"}}`,
+			wantType: TypeFLV,
+			ok:       true,
+		},
+		{
+			name:     "shopee unicode escaped flv",
+			body:     `{"play_url":"https:\u002F\u002Fplay-hw-las.livetech.shopee.co.id\u002Flive\u002Fid-live-123.flv?cdnID=HUAWEI\u0026resolution=1080x1920"}`,
+			wantType: TypeFLV,
+			ok:       true,
+		},
+		{
+			name:     "html escaped m3u8",
+			body:     `<video src="https://cdn.example.com/live/master.m3u8?a=1&amp;b=2"></video>`,
+			wantType: TypeHLS,
+			ok:       true,
+		},
+		{
+			name:     "no stream url",
+			body:     `<html><body>hello</body></html>`,
+			wantType: "",
+			ok:       false,
+		},
+	}
+	for _, tc := range samples {
+		t.Run(tc.name, func(t *testing.T) {
+			u, typ, ok := ScanStreamURLsInText(tc.body)
+			if ok != tc.ok || typ != tc.wantType {
+				t.Fatalf("got (%q, %q, %v), want type %q ok=%v", u, typ, ok, tc.wantType, tc.ok)
+			}
+			if ok && strings.Contains(u, `\u0026`) {
+				t.Fatalf("url still escaped: %q", u)
+			}
+		})
+	}
+}

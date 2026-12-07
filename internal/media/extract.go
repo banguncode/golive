@@ -4,10 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
+	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -16,8 +20,10 @@ import (
 	"github.com/chromedp/chromedp"
 )
 
-// Extractor sniffs the first direct HLS or HTTP-FLV stream URL from a webpage's
-// network traffic using headless Chromium.
+const extractUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+
+// Extractor sniffs the first direct HLS or HTTP-FLV stream URL from a webpage.
+// It tries a fast HTTP HTML/JSON scan first, then falls back to headless Chromium.
 type Extractor struct {
 	ChromePath  string
 	UserDataDir string
@@ -80,8 +86,37 @@ func MatchStreamURL(raw, contentType string) (string, bool) {
 	return "", false
 }
 
-// Extract opens pageURL in headless Chromium and returns the first captured
-// .m3u8 or .flv network stream URL.
+var reEmbeddedStream = regexp.MustCompile(`https?://[^\s"'<>\\]+\.(?:flv|m3u8)(?:\?[^\s"'<>\\]*)?`)
+
+// ScanStreamURLsInText finds the first direct .flv or .m3u8 URL embedded in an
+// HTML or JSON payload, normalizing common JSON/HTML escapes first.
+func ScanStreamURLsInText(body string) (string, string, bool) {
+	if body == "" {
+		return "", "", false
+	}
+	normalized := strings.NewReplacer(
+		`\u002F`, `/`,
+		`\u002f`, `/`,
+		`\u0026`, `&`,
+		`\u003D`, `=`,
+		`\u003d`, `=`,
+		`\u003F`, `?`,
+		`\u003f`, `?`,
+		`\/`, `/`,
+	).Replace(body)
+	normalized = html.UnescapeString(normalized)
+
+	matches := reEmbeddedStream.FindAllString(normalized, 20)
+	for _, m := range matches {
+		cleaned := strings.TrimRight(m, `.,;)}]"'`)
+		if typ, ok := MatchStreamURL(cleaned, ""); ok {
+			return cleaned, typ, true
+		}
+	}
+	return "", "", false
+}
+
+// Extract returns the first captured .m3u8 or .flv stream URL for pageURL.
 func (e *Extractor) Extract(ctx context.Context, pageURL string, allowPrivate bool) (*Source, error) {
 	pageURL = strings.TrimSpace(pageURL)
 	if pageURL == "" || len(pageURL) > 2048 || controlChars.MatchString(pageURL) {
@@ -100,6 +135,66 @@ func (e *Extractor) Extract(ctx context.Context, pageURL string, allowPrivate bo
 		}
 	}
 
+	if src, ok := e.extractFastHTTP(ctx, pageURL, allowPrivate); ok {
+		return src, nil
+	}
+
+	return e.extractWithBrowser(ctx, pageURL, allowPrivate)
+}
+
+func (e *Extractor) extractFastHTTP(ctx context.Context, pageURL string, allowPrivate bool) (*Source, bool) {
+	fctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+
+	client := &http.Client{
+		Timeout: 8 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("too many redirects")
+			}
+			if !allowPrivate {
+				return rejectPrivateHost(req.Context(), req.URL.Hostname())
+			}
+			return nil
+		},
+	}
+
+	req, err := http.NewRequestWithContext(fctx, http.MethodGet, pageURL, nil)
+	if err != nil {
+		return nil, false
+	}
+	req.Header.Set("User-Agent", extractUA)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.9,id;q=0.8")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, false
+	}
+	defer resp.Body.Close()
+
+	if typ, ok := MatchStreamURL(resp.Request.URL.String(), resp.Header.Get("Content-Type")); ok {
+		if src, err := ParseSource(ctx, resp.Request.URL.String(), typ, allowPrivate); err == nil {
+			return src, true
+		}
+	}
+
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil || len(bodyBytes) == 0 {
+		return nil, false
+	}
+	candidate, typ, ok := ScanStreamURLsInText(string(bodyBytes))
+	if !ok {
+		return nil, false
+	}
+	src, err := ParseSource(ctx, candidate, typ, allowPrivate)
+	if err != nil {
+		return nil, false
+	}
+	return src, true
+}
+
+func (e *Extractor) extractWithBrowser(ctx context.Context, pageURL string, allowPrivate bool) (*Source, error) {
 	chrome := FindChrome(e.ChromePath)
 	if chrome == "" {
 		return nil, errors.New("chromium binary not found (set GOLIVE_CHROME_PATH)")
@@ -115,7 +210,7 @@ func (e *Extractor) Extract(ctx context.Context, pageURL string, allowPrivate bo
 		}
 	}
 
-	tctx, cancel := context.WithTimeout(ctx, 35*time.Second)
+	tctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
@@ -127,9 +222,13 @@ func (e *Extractor) Extract(ctx context.Context, pageURL string, allowPrivate bo
 		chromedp.Flag("disable-gpu", true),
 		chromedp.Flag("disable-software-rasterizer", true),
 		chromedp.Flag("disable-dev-shm-usage", true),
+		chromedp.Flag("disable-extensions", true),
+		chromedp.Flag("disable-background-networking", true),
+		chromedp.Flag("disable-sync", true),
+		chromedp.Flag("disable-translate", true),
 		chromedp.Flag("disable-blink-features", "AutomationControlled"),
 		chromedp.WindowSize(1280, 720),
-		chromedp.UserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"),
+		chromedp.UserAgent(extractUA),
 	)
 	if e.UserDataDir != "" {
 		opts = append(opts, chromedp.UserDataDir(e.UserDataDir))
@@ -168,13 +267,38 @@ func (e *Extractor) Extract(ctx context.Context, pageURL string, allowPrivate bo
 	}))
 	defer tabCancel()
 
+	blockedAssets := []*network.BlockPattern{
+		{URLPattern: "*://*:*/*.png", Block: true},
+		{URLPattern: "*://*:*/*.jpg", Block: true},
+		{URLPattern: "*://*:*/*.jpeg", Block: true},
+		{URLPattern: "*://*:*/*.webp", Block: true},
+		{URLPattern: "*://*:*/*.gif", Block: true},
+		{URLPattern: "*://*:*/*.svg", Block: true},
+		{URLPattern: "*://*:*/*.ico", Block: true},
+		{URLPattern: "*://*:*/*.woff", Block: true},
+		{URLPattern: "*://*:*/*.woff2", Block: true},
+		{URLPattern: "*://*:*/*.ttf", Block: true},
+		{URLPattern: "*://*:*/*.eot", Block: true},
+		{URLPattern: "*://*:*/*.css", Block: true},
+	}
+
 	navDone := make(chan error, 1)
 	go func() {
 		if _, err := chromedp.Call(tabCtx, network.Enable, network.EnableParams{}); err != nil {
 			navDone <- err
 			return
 		}
-		navDone <- chromedp.Do(tabCtx, chromedp.Navigate(pageURL))
+		_, _ = chromedp.Call(tabCtx, network.SetBlockedURLs, network.SetBlockedURLsParams{URLPatterns: blockedAssets})
+		if err := chromedp.Do(tabCtx, chromedp.Navigate(pageURL)); err != nil {
+			navDone <- err
+			return
+		}
+		if pageHTML, err := chromedp.Run(tabCtx, chromedp.OuterHTML("html")); err == nil {
+			if candidate, _, ok := ScanStreamURLsInText(pageHTML); ok {
+				tryMatch(candidate, "")
+			}
+		}
+		navDone <- nil
 	}()
 
 	select {
@@ -183,16 +307,19 @@ func (e *Extractor) Extract(ctx context.Context, pageURL string, allowPrivate bo
 	case <-tctx.Done():
 		return nil, errors.New("timed out waiting for a live .m3u8 or .flv stream in network traffic")
 	case err := <-navDone:
+		select {
+		case src := <-foundCh:
+			return ParseSource(ctx, src.URL, src.Type, allowPrivate)
+		default:
+		}
 		if err != nil {
-			select {
-			case src := <-foundCh:
-				return ParseSource(ctx, src.URL, src.Type, allowPrivate)
-			default:
-			}
+			return nil, fmt.Errorf("browser navigation failed: %w", err)
 		}
 		select {
 		case src := <-foundCh:
 			return ParseSource(ctx, src.URL, src.Type, allowPrivate)
+		case <-time.After(12 * time.Second):
+			return nil, errors.New("timed out waiting for a live .m3u8 or .flv stream in network traffic")
 		case <-tctx.Done():
 			return nil, errors.New("timed out waiting for a live .m3u8 or .flv stream in network traffic")
 		}

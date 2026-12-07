@@ -53,11 +53,17 @@ Vite proxies `/api` and `/avatars` to `http://localhost:7474`.
 
 ## Docker Deployment (Optional)
 
-Generate a 32-byte hex secret and start the stack:
+Generate a 32-byte hex secret and start the full local stack (GoLive + PostgreSQL):
 
 ```bash
 export GOLIVE_SECRET=$(openssl rand -hex 32)
 docker compose up -d --build
+```
+
+To deploy GoLive against an external PostgreSQL instance (without starting a PostgreSQL container), set `GOLIVE_DATABASE_URL` and `GOLIVE_SECRET` in `.env` and run:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 The container runs as a non-root `golive` user, mounts persistent data at `/data`, and exposes port `7474` with a built-in `/api/health` healthcheck.

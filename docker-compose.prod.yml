@@ -1,0 +1,30 @@
+services:
+  golive:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: golive:latest
+    container_name: golive
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${GOLIVE_PORT:-7474}:7474"
+    environment:
+      GOLIVE_ADDR: ":7474"
+      GOLIVE_ENV: "production"
+      GOLIVE_DATA_DIR: "/data"
+      GOLIVE_DATABASE_URL: "${GOLIVE_DATABASE_URL:?set GOLIVE_DATABASE_URL}"
+      GOLIVE_SECRET: "${GOLIVE_SECRET:?set a 64-char hex secret}"
+      GOLIVE_MAX_STREAMS: "${GOLIVE_MAX_STREAMS:-8}"
+      GOLIVE_SECURE_COOKIES: "${GOLIVE_SECURE_COOKIES:-true}"
+      GOLIVE_TRUST_PROXY: "${GOLIVE_TRUST_PROXY:-true}"
+      GOLIVE_ALLOW_PRIVATE_SOURCES: "${GOLIVE_ALLOW_PRIVATE_SOURCES:-false}"
+      GOLIVE_LOG_RETENTION_DAYS: "${GOLIVE_LOG_RETENTION_DAYS:-14}"
+      GOLIVE_SESSION_HOURS: "${GOLIVE_SESSION_HOURS:-24}"
+      GOLIVE_MAX_UPLOAD_MB: "${GOLIVE_MAX_UPLOAD_MB:-50}"
+    volumes:
+      - golive_data:/data
+
+volumes:
+  golive_data:

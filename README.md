@@ -62,7 +62,7 @@ export GOLIVE_SECRET=$(openssl rand -hex 32)
 docker compose up -d --build
 ```
 
-To deploy GoLive against an external PostgreSQL instance (without starting a PostgreSQL container), set `GOLIVE_DATABASE_URL` and `GOLIVE_SECRET` in `.env` and run:
+To deploy GoLive against an external PostgreSQL instance with Cloudflare Tunnel (without starting a PostgreSQL container), set `GOLIVE_DATABASE_URL`, `GOLIVE_SECRET`, and `CLOUDFLARE_TUNNEL_TOKEN` in `.env`, point the tunnel Public Hostname to `http://golive:7474` in Cloudflare Zero Trust, and run:
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build

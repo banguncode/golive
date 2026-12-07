@@ -26,5 +26,16 @@ services:
     volumes:
       - golive_data:/data
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: golive-cloudflared
+    restart: unless-stopped
+    depends_on:
+      golive:
+        condition: service_healthy
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}"
+
 volumes:
   golive_data:

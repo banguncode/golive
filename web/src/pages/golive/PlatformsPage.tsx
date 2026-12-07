@@ -206,7 +206,7 @@ export function PlatformsPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Platforms" />
+      <PageBreadcrumb title="Connected Channels" />
 
       {error && <Alert variant="error" title="Error" message={error} />}
       {notice && <Alert variant="success" title="Platform Account" message={notice} />}

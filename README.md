@@ -1,3 +1,5 @@
+![Social Preview](https://repository-images.githubusercontent.com/1483006993/109f4a48-e593-4479-8e97-3f8a6ac2aba3)
+
 # GoLive
 
 GoLive is a self-hosted, multi-user live stream relay platform written in Go with a React dashboard built on TailAdmin. It ingests live media from HLS (.m3u8), HTTP-FLV (.flv), RTMP, or SRT sources and relays to YouTube Live, Facebook Live, TikTok Live, Twitch, or custom RTMP, HLS HTTP PUT, and SRT destinations.

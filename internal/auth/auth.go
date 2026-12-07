@@ -222,12 +222,23 @@ func RequireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	})
 }
 
-// ClientIP returns the caller address, honouring X-Forwarded-For only when trusted.
+// ClientIP returns the caller address, honouring Cloudflare and proxy headers
+// only when GOLIVE_TRUST_PROXY is enabled.
 func (s *Service) ClientIP(r *http.Request) string {
 	if s.proxy {
+		if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
+			if ip := net.ParseIP(cf); ip != nil {
+				return ip.String()
+			}
+		}
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 			first := strings.TrimSpace(strings.Split(xff, ",")[0])
 			if ip := net.ParseIP(first); ip != nil {
+				return ip.String()
+			}
+		}
+		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+			if ip := net.ParseIP(xri); ip != nil {
 				return ip.String()
 			}
 		}

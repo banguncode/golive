@@ -152,20 +152,20 @@ export function LogsDiagnosticsPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-gray-500">Server Uptime</dt>
+                  <dt className="text-xs text-gray-500">{t("diagnostics.uptime")}</dt>
                   <dd className="font-medium">{formatDuration(diag.runtime.uptimeSec)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-gray-500">Active Relays</dt>
+                  <dt className="text-xs text-gray-500">{t("diagnostics.activeRelays")}</dt>
                   <dd className="font-medium">{diag.relay.running} / {diag.relay.capacity}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-gray-500">Environment</dt>
+                  <dt className="text-xs text-gray-500">{t("diagnostics.environment")}</dt>
                   <dd className="font-medium">{diag.config.env}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-gray-500">Log Retention</dt>
-                  <dd className="font-medium">{diag.config.logRetentionDays} days</dd>
+                  <dt className="text-xs text-gray-500">{t("diagnostics.logRetention")}</dt>
+                  <dd className="font-medium">{diag.config.logRetentionDays} {t("diagnostics.days")}</dd>
                 </div>
               </dl>
 
@@ -182,7 +182,7 @@ export function LogsDiagnosticsPage() {
 
               {updates && (
                 <div className="mt-5 space-y-2.5 border-t border-gray-100 pt-4 dark:border-gray-800">
-                  <p className="text-xs font-medium text-gray-500 uppercase">Update Status</p>
+                  <p className="text-xs font-medium text-gray-500 uppercase">{t("diagnostics.updateStatus")}</p>
                   {[
                     { key: "golive" as const, label: "GoLive", item: updates.golive },
                     { key: "ffmpeg" as const, label: "FFmpeg", item: updates.ffmpeg },
@@ -231,8 +231,8 @@ export function LogsDiagnosticsPage() {
       )}
 
       <ComponentCard
-        title="Event Logs"
-        description="Persisted relay and FFmpeg diagnostics"
+        title={t("diagnostics.eventLogs")}
+        description={t("diagnostics.eventLogsDesc")}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <input

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, type PlatformAccount, type PlatformAccountInput } from "@/lib/api";
+import { useI18n } from "@/context/I18nContext";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { ComponentCard } from "@/components/common/ComponentCard";
 import { Alert } from "@/components/ui/Alert";
@@ -65,6 +66,7 @@ function splitCombinedRtmp(raw: string): { rtmpUrl: string; streamKey: string } 
 }
 
 export function PlatformsPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState<PlatformAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,8 +122,8 @@ export function PlatformsPage() {
     setSmartPaste("");
     setForm({ platform: plat, label, rtmpUrl: rtmp, streamKey: key });
     setModalOpen(true);
-    setNotice("RTMP credentials imported from browser. Review and click Save to store encrypted.");
-  }, []);
+    setNotice(t("channels.importedNotice"));
+  }, [t]);
 
   const openCreate = (platform: "tiktok" | "shopee" = "tiktok") => {
     setEditing(null);
@@ -206,10 +208,10 @@ export function PlatformsPage() {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb title="Connected Channels" />
+      <PageBreadcrumb title={t("channels.title")} />
 
       {error && <Alert variant="error" title="Error" message={error} />}
-      {notice && <Alert variant="success" title="Platform Account" message={notice} />}
+      {notice && <Alert variant="success" title={t("channels.title")} message={notice} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -220,7 +222,7 @@ export function PlatformsPage() {
                 <Badge color="primary" size="sm">RTMP</Badge>
               </div>
               <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
-                Sign in to TikTok LIVE Center in your browser to generate your session Server URL and Stream Key, then capture them with one click.
+                {t("channels.tiktokDesc")}
               </p>
             </div>
           </div>
@@ -231,10 +233,10 @@ export function PlatformsPage() {
               rel="noreferrer"
               className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-500 px-3.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600"
             >
-              Open TikTok LIVE Center
+              {t("channels.openTiktok")}
             </a>
             <Button size="sm" variant="outline" onClick={() => openCreate("tiktok")}>
-              Add TikTok Key
+              {t("channels.addTiktok")}
             </Button>
           </div>
         </div>
@@ -247,7 +249,7 @@ export function PlatformsPage() {
                 <Badge color="warning" size="sm">RTMP</Badge>
               </div>
               <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
-                Sign in to Shopee Live PC in your browser to start a session and reveal the RTMP Server URL and Stream Key, then import directly to GoLive.
+                {t("channels.shopeeDesc")}
               </p>
             </div>
           </div>
@@ -258,24 +260,24 @@ export function PlatformsPage() {
               rel="noreferrer"
               className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-500 px-3.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600"
             >
-              Open Shopee Live PC
+              {t("channels.openShopee")}
             </a>
             <Button size="sm" variant="outline" onClick={() => openCreate("shopee")}>
-              Add Shopee Key
+              {t("channels.addShopee")}
             </Button>
           </div>
         </div>
       </div>
 
       <ComponentCard
-        title="One-Click Browser Capture (Bookmarklet)"
-        description="TikTok and Shopee require interactive login (QR/OTP/CAPTCHA) in your own browser. Drag this button to your bookmarks bar to capture RTMP Server URL and Stream Key automatically."
+        title={t("channels.bookmarkletTitle")}
+        description={t("channels.bookmarkletDesc")}
       >
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-600 dark:text-gray-300">
-            <li>Drag the <strong>Send RTMP to GoLive</strong> button below to your browser bookmarks bar.</li>
-            <li>Open TikTok LIVE Center or Shopee Live PC, sign in, and open the RTMP setup screen.</li>
-            <li>Click the bookmark. GoLive will open with the RTMP URL and Stream Key pre-filled.</li>
+            <li>{t("channels.step1")}</li>
+            <li>{t("channels.step2")}</li>
+            <li>{t("channels.step3")}</li>
           </ol>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <a
@@ -283,44 +285,42 @@ export function PlatformsPage() {
               href="#bookmarklet"
               onClick={(e) => {
                 e.preventDefault();
-                setNotice("Drag this button onto your browser bookmarks bar, then click it while on TikTok LIVE Center or Shopee Live PC.");
+                setNotice(t("channels.dragHint"));
               }}
               className="inline-flex h-10 cursor-grab items-center justify-center rounded-lg border-2 border-dashed border-brand-400 bg-brand-50 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-500/60 dark:bg-brand-500/15 dark:text-brand-300"
             >
-              Send RTMP to GoLive
+              {t("channels.sendBtn")}
             </a>
             <Button size="sm" variant="outline" onClick={copyBookmarklet}>
-              {copiedBookmarklet ? "Copied" : "Copy Script"}
+              {copiedBookmarklet ? t("channels.copied") : t("channels.copyScript")}
             </Button>
           </div>
         </div>
       </ComponentCard>
 
       <ComponentCard
-        title="Saved Platform Accounts"
-        description="Stream keys are encrypted with AES-256-GCM at rest. Select any saved account when creating or editing a stream."
+        title={t("channels.savedTitle")}
+        description={t("channels.savedDesc")}
         action={
           <Button size="sm" onClick={() => openCreate("tiktok")}>
-            Add Account
+            {t("channels.addAccount")}
           </Button>
         }
       >
         {loading ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Loading saved accounts...</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("channels.loading")}</p>
         ) : accounts.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            No TikTok or Shopee accounts saved yet. Use the quick links above or click Add Account.
-          </p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("channels.empty")}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
               <thead>
                 <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  <th className="py-3 pr-4">Platform</th>
-                  <th className="px-4 py-3">Label</th>
-                  <th className="px-4 py-3">RTMP Server URL</th>
-                  <th className="px-4 py-3">Stream Key</th>
-                  <th className="py-3 pl-4 text-right">Actions</th>
+                  <th className="py-3 pr-4">{t("channels.colPlatform")}</th>
+                  <th className="px-4 py-3">{t("channels.colLabel")}</th>
+                  <th className="px-4 py-3">{t("channels.colRtmp")}</th>
+                  <th className="px-4 py-3">{t("channels.colKey")}</th>
+                  <th className="py-3 pl-4 text-right">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm dark:divide-gray-800/80">
@@ -336,18 +336,18 @@ export function PlatformsPage() {
                       {a.rtmpUrl}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-500 dark:text-gray-400">
-                      {a.hasKey ? a.keyHint || "Saved" : "Missing"}
+                      {a.hasKey ? a.keyHint || t("channels.saved") : t("channels.missing")}
                     </td>
                     <td className="py-3 pl-4 text-right">
                       <div className="inline-flex items-center gap-2">
                         <Button size="sm" onClick={() => navigate(`/streams?account=${encodeURIComponent(a.id)}`)}>
-                          Use in Stream
+                          {t("channels.useInStream")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => openEdit(a)}>
-                          Edit
+                          {t("common.edit")}
                         </Button>
                         <Button size="sm" variant="danger" onClick={() => setConfirmDelete(a)}>
-                          Delete
+                          {t("common.delete")}
                         </Button>
                       </div>
                     </td>
@@ -364,14 +364,14 @@ export function PlatformsPage() {
           <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900">
             <div className="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
               <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-                {editing ? "Edit Platform Account" : "Save Platform Account"}
+                {editing ? t("channels.modalEdit") : t("channels.modalAdd")}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 className="text-sm text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
               >
-                Close
+                {t("common.close")}
               </button>
             </div>
 
@@ -384,20 +384,20 @@ export function PlatformsPage() {
             <form onSubmit={handleSave} className="mt-4 space-y-4">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Smart Paste (Optional)
+                  {t("channels.smartPaste")}
                 </label>
                 <textarea
                   rows={2}
                   value={smartPaste}
                   onChange={(e) => applySmartPaste(e.target.value)}
-                  placeholder="Paste combined rtmp://host/app/stream_key or 2 lines (Server URL + Stream Key) to auto-split"
+                  placeholder={t("channels.smartPastePlaceholder")}
                   className="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-xs text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Platform</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{t("channels.colPlatform")}</label>
                   <SelectDropdown
                     value={form.platform}
                     onChange={(v) => setForm({ ...form, platform: v === "shopee" ? "shopee" : "tiktok" })}
@@ -405,7 +405,7 @@ export function PlatformsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Account Label</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{t("channels.accountLabel")}</label>
                   <input
                     required
                     maxLength={100}
@@ -418,7 +418,7 @@ export function PlatformsPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">RTMP Server URL</label>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{t("channels.colRtmp")}</label>
                 <input
                   required
                   value={form.rtmpUrl}
@@ -430,24 +430,24 @@ export function PlatformsPage() {
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Stream Key {editing ? "(leave empty to keep existing)" : ""}
+                  {t("channels.colKey")} {editing ? t("channels.keepKey") : ""}
                 </label>
                 <input
                   type="password"
                   required={!editing}
                   value={form.streamKey || ""}
                   onChange={(e) => setForm({ ...form, streamKey: e.target.value })}
-                  placeholder={editing ? editing.keyHint || "Existing key stored" : "stream-..."}
+                  placeholder={editing ? editing.keyHint || t("channels.saved") : "stream-..."}
                   className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 font-mono text-sm text-gray-800 focus:border-brand-300 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                 />
               </div>
 
               <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 dark:border-gray-800">
                 <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? "Saving..." : editing ? "Update Account" : "Save Account"}
+                  {saving ? t("channels.saving") : editing ? t("channels.updateAccount") : t("channels.saveAccount")}
                 </Button>
               </div>
             </form>
@@ -457,9 +457,9 @@ export function PlatformsPage() {
 
       <ConfirmDialog
         open={Boolean(confirmDelete)}
-        title="Delete Platform Account"
-        message={confirmDelete ? `Delete saved credentials for "${confirmDelete.label}"? Existing streams already created will not be affected.` : ""}
-        confirmLabel="Delete"
+        title={t("channels.deleteTitle")}
+        message={confirmDelete ? `Delete "${confirmDelete.label}"?` : ""}
+        confirmLabel={t("common.delete")}
         onCancel={() => setConfirmDelete(null)}
         onConfirm={() => {
           if (confirmDelete) void handleDelete(confirmDelete);

@@ -57,6 +57,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
     const q = query.trim().toLowerCase();
     if (!q) return;
     if (q.includes("stream")) navigate("/streams");
+    else if (q.includes("plat") || q.includes("chan") || q.includes("tiktok") || q.includes("shopee")) navigate("/platforms");
     else if (q.includes("tel")) navigate("/telemetry");
     else if (q.includes("loop") || q.includes("hls") || q.includes("sig") || q.includes("probe")) navigate("/signal-test");
     else if (q.includes("log") || q.includes("diag")) navigate("/diagnostics");

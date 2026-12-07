@@ -425,7 +425,7 @@ export function StreamsPage() {
                 {platformAccounts.length > 0 && (
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
-                      Saved TikTok / Shopee Account (optional)
+                      {t("streams.savedAccount")}
                     </label>
                     <SelectDropdown
                       value={form.platformAccountId || ""}
@@ -446,7 +446,7 @@ export function StreamsPage() {
                         });
                       }}
                       options={[
-                        { label: "Manual platform / key", value: "" },
+                        { label: t("streams.manualAccount"), value: "" },
                         ...platformAccounts.map((a) => ({
                           label: `${a.platform === "shopee" ? "Shopee" : "TikTok"} - ${a.label} (${a.keyHint || "saved"})`,
                           value: a.id,
@@ -505,7 +505,7 @@ export function StreamsPage() {
                   <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
                     Stream Key{" "}
                     {form.platformAccountId
-                      ? "(using saved platform account key, leave blank to keep)"
+                      ? t("streams.usingSavedKey")
                       : editing?.hasKey
                         ? `(saved: ${editing.keyHint}, leave blank to keep)`
                         : ""}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { router } from "@inertiajs/react";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/context/I18nContext";
 import { AuthLayout } from "@/pages/auth/AuthLayout";
@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/Button";
 export function SignInPage() {
   const { login } = useAuth();
   const { t } = useI18n();
-  const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -22,7 +21,7 @@ export function SignInPage() {
     setBusy(true);
     try {
       await login(username, password);
-      navigate("/", { replace: true });
+      router.visit("/", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed");
     } finally {

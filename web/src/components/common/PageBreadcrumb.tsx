@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@inertiajs/react";
 import { useI18n } from "@/context/I18nContext";
 
 interface PageBreadcrumbProps {
@@ -16,7 +16,7 @@ export function PageBreadcrumb({ title, parentLabel, parentTo = "/" }: PageBread
         <ol className="flex items-center gap-1.5">
           <li>
             <Link
-              to={parentTo}
+              href={parentTo}
               className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
             >
               {parentLabel || t("nav.dashboard")}

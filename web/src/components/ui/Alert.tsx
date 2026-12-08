@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@inertiajs/react";
 
 export type AlertVariant = "default" | "success" | "error" | "warning" | "info";
 
@@ -135,7 +135,7 @@ export function Alert({
           <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">{message}</div>
           {linkHref && (
             <Link
-              to={linkHref}
+              href={linkHref}
               className="mt-3 inline-block text-sm font-medium text-gray-500 underline dark:text-gray-400"
             >
               {linkText}

@@ -13,11 +13,12 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, "../internal/webui/dist"),
     emptyOutDir: true,
+    manifest: true,
     sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks: {
-          react: ["react", "react-dom", "react-router-dom"],
+          react: ["react", "react-dom", "@inertiajs/react"],
           charts: ["apexcharts"],
           hls: ["hls.js"],
         },

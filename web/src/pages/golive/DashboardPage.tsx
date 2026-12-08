@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@inertiajs/react";
 import type { ApexOptions } from "apexcharts";
 import { api, type DashboardData, type Telemetry } from "@/lib/api";
 import { useEvents } from "@/context/EventsContext";
@@ -104,10 +104,10 @@ export function DashboardPage() {
           <p className="text-sm text-gray-500 dark:text-gray-400">{t("dashboard.subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/signal-test">
+          <Link href="/signal-test">
             <Button variant="outline" size="sm">{t("nav.signalTest")}</Button>
           </Link>
-          <Link to="/streams">
+          <Link href="/streams">
             <Button variant="primary" size="sm">{t("dashboard.manageStreams")}</Button>
           </Link>
         </div>
@@ -189,7 +189,7 @@ export function DashboardPage() {
         title="Active Relays"
         description="Live encoder telemetry pushed over Server-Sent Events"
         action={
-          <Link to="/telemetry" className="text-sm font-medium text-brand-500 hover:underline">
+          <Link href="/telemetry" className="text-sm font-medium text-brand-500 hover:underline">
             Full Telemetry
           </Link>
         }
@@ -219,7 +219,7 @@ export function DashboardPage() {
                 activeList.map((item) => (
                   <tr key={item.streamId}>
                     <td className="py-3 pr-4 font-mono text-xs text-gray-800 dark:text-white/90">
-                      <Link to={`/telemetry?stream=${encodeURIComponent(item.streamId)}`} className="text-brand-500 hover:underline">
+                      <Link href={`/telemetry?stream=${encodeURIComponent(item.streamId)}`} className="text-brand-500 hover:underline">
                         {item.streamId.slice(0, 14)}
                       </Link>
                     </td>
@@ -241,7 +241,7 @@ export function DashboardPage() {
       <ComponentCard
         title="Recent Sessions"
         action={
-          <Link to="/history" className="text-sm font-medium text-brand-500 hover:underline">
+          <Link href="/history" className="text-sm font-medium text-brand-500 hover:underline">
             View All History
           </Link>
         }

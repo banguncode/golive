@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { router } from "@inertiajs/react";
 import { api, type PlatformAccount, type PlatformAccountInput } from "@/lib/api";
 import { useI18n } from "@/context/I18nContext";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
@@ -67,7 +67,6 @@ function splitCombinedRtmp(raw: string): { rtmpUrl: string; streamKey: string } 
 
 export function PlatformsPage() {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const [accounts, setAccounts] = useState<PlatformAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -340,7 +339,7 @@ export function PlatformsPage() {
                     </td>
                     <td className="py-3 pl-4 text-right">
                       <div className="inline-flex items-center gap-2">
-                        <Button size="sm" onClick={() => navigate(`/streams?account=${encodeURIComponent(a.id)}`)}>
+                        <Button size="sm" onClick={() => router.visit(`/streams?account=${encodeURIComponent(a.id)}`)}>
                           {t("channels.useInStream")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => openEdit(a)}>

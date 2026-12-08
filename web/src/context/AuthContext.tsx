@@ -1,5 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { router } from "@inertiajs/react";
 import { api, setCsrfToken, type User } from "@/lib/api";
+
+export interface SharedAuthProps {
+  auth?: {
+    user: User;
+    csrfToken: string;
+  } | null;
+  needsSetup?: boolean;
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -14,10 +23,16 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [needsSetup, setNeedsSetup] = useState(false);
-  const [loading, setLoading] = useState(true);
+export function AuthProvider({ children, initial }: { children: ReactNode; initial?: SharedAuthProps }) {
+  const hasInitial = initial !== undefined && ("auth" in initial || "needsSetup" in initial);
+  const [user, setUser] = useState<User | null>(() => {
+    if (initial?.auth?.csrfToken) {
+      setCsrfToken(initial.auth.csrfToken);
+    }
+    return initial?.auth?.user ?? null;
+  });
+  const [needsSetup, setNeedsSetup] = useState<boolean>(Boolean(initial?.needsSetup));
+  const [loading, setLoading] = useState<boolean>(!hasInitial);
 
   const refresh = useCallback(async () => {
     try {
@@ -40,8 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!hasInitial) {
+      void refresh();
+    }
+  }, [hasInitial, refresh]);
 
   const login = useCallback(async (username: string, password: string) => {
     const res = await api.login(username, password);
@@ -63,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setCsrfToken("");
       setUser(null);
+      router.visit("/signin", { replace: true });
     }
   }, []);
 

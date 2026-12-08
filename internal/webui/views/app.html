@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GoLive - Live Stream Relay Console</title>
+    <link rel="icon" type="image/svg+xml" href="/images/logo/logo-icon.svg" />
+    {{range .Data.styles}}<link rel="stylesheet" href="{{.}}" />{{end}}
+    {{.Head}}
+  </head>
+  <body class="bg-gray-50 text-gray-900 antialiased dark:bg-gray-900 dark:text-white/90">
+    {{.Body}}
+    {{range .Data.scripts}}<script type="module" src="{{.}}"></script>{{end}}
+  </body>
+</html>

@@ -1,4 +1,4 @@
-// Command golive runs the live stream relay server.
+// Command golive runs the GoLive live stream relay platform on Laravel Go.
 package main
 
 import (
@@ -15,6 +15,7 @@ import (
 
 	laravel "go.laravel.com"
 
+	"github.com/rum/golive/bootstrap"
 	"github.com/rum/golive/internal/auth"
 	"github.com/rum/golive/internal/config"
 	"github.com/rum/golive/internal/httpapi"
@@ -67,30 +68,19 @@ func run() error {
 	api := httpapi.New(httpapi.Deps{
 		Config: cfg, Store: st, Auth: svc, Box: box, Relay: mgr, Hub: hub, Logger: log,
 		UI: webui.FS(), Version: version,
-		Ticks: []laravel.Tick{
-			{
-				Name:        "golive-maintenance",
-				Every:       time.Hour,
-				Immediately: true,
-				Run: func(ctx context.Context) error {
-					if n, err := st.PurgeExpiredSessions(ctx); err == nil && n > 0 {
-						log.Info("purged expired sessions", "count", n)
-					}
-					if n, err := st.PurgeLogs(ctx, cfg.LogRetention); err == nil && n > 0 {
-						log.Info("purged old logs", "count", n)
-					}
-					return nil
-				},
-			},
-		},
 	})
-	defer func() { _ = api.App().Close() }()
+
+	app, err := laravel.New(bootstrap.Options(cfg, st, api, log))
+	if err != nil {
+		return fmt.Errorf("init laravel app: %w", err)
+	}
+	defer func() { _ = app.Close() }()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	log.Info("listening", "addr", cfg.Addr, "version", version, "env", cfg.Env, "framework", "laravel-go-"+laravel.Version)
-	err = api.App().Serve(ctx, cfg.Addr)
+	err = app.Serve(ctx, cfg.Addr)
 
 	shutCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()

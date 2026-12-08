@@ -29,7 +29,7 @@ import (
 	"github.com/rum/golive/internal/relay"
 	"github.com/rum/golive/internal/secret"
 	"github.com/rum/golive/internal/store"
-	"github.com/rum/golive/internal/webui"
+	"github.com/rum/golive/resources"
 )
 
 // Server wires every dependency of the Laravel Go HTTP layer.
@@ -90,35 +90,15 @@ func New(d Deps) *Server {
 	app, err := laravel.New(laravel.Options{
 		Config: lcfg,
 		Logger: d.Logger,
-		Views:  webui.ViewsFS(),
+		Views:  resources.Views(),
 		Routes: laravel.Routes{
-			Web:    s.registerWebRoutes,
-			API:    s.registerAPIRoutes,
-			Bare:   s.registerBareRoutes,
+			Web:    s.RegisterWebRoutes,
+			API:    s.RegisterAPIRoutes,
+			Bare:   s.RegisterBareRoutes,
 			Health: "/up",
 		},
-		Middleware: func(m *laravel.Middleware, _ *lconfig.Config) {
-			if s.cfg.TrustProxy {
-				m.Proxies = []string{"*"}
-			}
-			m.Global.Append(
-				web.WrapMiddleware(s.recoverer),
-				web.WrapMiddleware(s.accessLog),
-				web.WrapMiddleware(s.securityHeaders),
-				web.WrapMiddleware(s.rateLimit),
-				web.WrapMiddleware(s.auth.Authenticate),
-			)
-			m.Web = web.Stack{
-				inertia.Middleware{
-					RootView:  "app",
-					RootID:    "app",
-					Share:     s.inertiaShare,
-					Version:   s.inertiaVersion,
-					ErrorPage: "NotFound",
-				},
-			}
-		},
-		Ticks: d.Ticks,
+		Middleware: s.ConfigureMiddleware,
+		Ticks:      d.Ticks,
 	})
 	if err != nil {
 		panic("golive: failed to initialize laravel app: " + err.Error())
@@ -135,7 +115,31 @@ func (s *Server) Handler() http.Handler { return s.app }
 
 func wrap(fn http.HandlerFunc) web.Handler { return web.WrapHandler(fn) }
 
-func (s *Server) registerAPIRoutes(r *routing.Router, _ *lconfig.Config) {
+// ConfigureMiddleware registers global security/auth middleware and Inertia.
+func (s *Server) ConfigureMiddleware(m *laravel.Middleware, _ *lconfig.Config) {
+	if s.cfg.TrustProxy {
+		m.Proxies = []string{"*"}
+	}
+	m.Global.Append(
+		web.WrapMiddleware(s.recoverer),
+		web.WrapMiddleware(s.accessLog),
+		web.WrapMiddleware(s.securityHeaders),
+		web.WrapMiddleware(s.rateLimit),
+		web.WrapMiddleware(s.auth.Authenticate),
+	)
+	m.Web = web.Stack{
+		inertia.Middleware{
+			RootView:  "app",
+			RootID:    "app",
+			Share:     s.inertiaShare,
+			Version:   s.inertiaVersion,
+			ErrorPage: "NotFound",
+		},
+	}
+}
+
+// RegisterAPIRoutes mounts all /api endpoints onto the Laravel Go router.
+func (s *Server) RegisterAPIRoutes(r *routing.Router, _ *lconfig.Config) {
 	req, adm := auth.Require, auth.RequireAdmin
 
 	r.Get("/health", wrap(s.handleHealth)).Name("api.health")
@@ -195,7 +199,8 @@ func (s *Server) registerAPIRoutes(r *routing.Router, _ *lconfig.Config) {
 	admin.Post("/updates/ffmpeg", wrap(adm(s.handleUpdateFFmpeg))).Name("api.admin.updates.ffmpeg")
 }
 
-func (s *Server) registerWebRoutes(r *routing.Router, _ *lconfig.Config) {
+// RegisterWebRoutes mounts all Inertia v3 browser routes.
+func (s *Server) RegisterWebRoutes(r *routing.Router, _ *lconfig.Config) {
 	r.Get("/signin", s.handleSignInPage).Name("signin")
 	r.Get("/setup", s.handleSetupPage).Name("setup")
 	r.Get("/", s.renderPage("Dashboard")).Name("dashboard")
@@ -216,7 +221,8 @@ func (s *Server) registerWebRoutes(r *routing.Router, _ *lconfig.Config) {
 	})
 }
 
-func (s *Server) registerBareRoutes(r *routing.Router, _ *lconfig.Config) {
+// RegisterBareRoutes mounts static asset and avatar routes.
+func (s *Server) RegisterBareRoutes(r *routing.Router, _ *lconfig.Config) {
 	r.Get("/avatars/{file}", wrap(s.handleAvatar)).Name("avatars.show")
 	static := web.WrapHandler(s.staticHandler())
 	r.Get("/assets/{path...}", static)

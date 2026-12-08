@@ -13,9 +13,6 @@ import (
 //go:embed all:dist
 var assets embed.FS
 
-//go:embed views/*.html
-var views embed.FS
-
 // FS returns the dashboard static file system rooted at dist, or nil when built
 // without the frontend.
 func FS() fs.FS {
@@ -27,15 +24,6 @@ func FS() fs.FS {
 		if _, err2 := fs.Stat(sub, "index.html"); err2 != nil {
 			return nil
 		}
-	}
-	return sub
-}
-
-// ViewsFS returns the embedded HTML templates for Laravel Go's view/inertia engine.
-func ViewsFS() fs.FS {
-	sub, err := fs.Sub(views, "views")
-	if err != nil {
-		return nil
 	}
 	return sub
 }

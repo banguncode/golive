@@ -4,7 +4,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"embed"
 	"errors"
 	"fmt"
 	"sort"
@@ -13,10 +12,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
-)
 
-//go:embed migrations/*.sql
-var migrationFS embed.FS
+	"github.com/rum/golive/database"
+)
 
 // Store wraps the Laravel Go PostgreSQL database handle and exposes typed queries.
 type Store struct {
@@ -70,7 +68,7 @@ func (s *Store) migrate(ctx context.Context) error {
 		version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`); err != nil {
 		return err
 	}
-	entries, err := migrationFS.ReadDir("migrations")
+	entries, err := database.Migrations.ReadDir("migrations")
 	if err != nil {
 		return err
 	}
@@ -87,7 +85,7 @@ func (s *Store) migrate(ctx context.Context) error {
 		if n > 0 {
 			continue
 		}
-		body, err := migrationFS.ReadFile("migrations/" + name)
+		body, err := database.Migrations.ReadFile("migrations/" + name)
 		if err != nil {
 			return err
 		}

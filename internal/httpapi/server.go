@@ -30,6 +30,7 @@ import (
 	"github.com/rum/golive/internal/relay"
 	"github.com/rum/golive/internal/secret"
 	"github.com/rum/golive/internal/store"
+	"github.com/rum/golive/internal/webui"
 	"github.com/rum/golive/resources"
 )
 
@@ -137,6 +138,12 @@ func (s *Server) ConfigureMiddleware(m *laravel.Middleware, _ *lconfig.Config) {
 			Version:   s.inertiaVersion,
 			ErrorPage: "NotFound",
 		},
+		web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+			scripts, styles, _ := webui.EntryAssets(s.ui)
+			inertia.ViewData(r, "scripts", scripts)
+			inertia.ViewData(r, "styles", styles)
+			return next(r)
+		}),
 	}
 }
 

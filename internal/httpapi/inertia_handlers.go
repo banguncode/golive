@@ -13,12 +13,11 @@ import (
 )
 
 func (s *Server) inertiaShare(r *web.Request) (inertia.Props, error) {
-	scripts, styles, _ := webui.EntryAssets(s.ui)
-	inertia.ViewData(r, "scripts", scripts)
-	inertia.ViewData(r, "styles", styles)
-
-	count, _ := s.st.CountUsers(r.Context())
-	needsSetup := count == 0
+	needsSetup := false
+	if s.st != nil {
+		count, _ := s.st.CountUsers(r.Context())
+		needsSetup = count == 0
+	}
 
 	var authProp any
 	if u, sess := auth.User(r.Request), auth.Session(r.Request); u != nil && sess != nil {

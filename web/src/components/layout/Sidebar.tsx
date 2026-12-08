@@ -12,13 +12,14 @@ interface NavItem {
   labelKey: MessageKey;
   to: string;
   adminOnly?: boolean;
+  badge?: string;
   icon: "grid" | "radio" | "key" | "activity" | "wifi" | "terminal" | "clock" | "music" | "users";
 }
 
 const mainNav: NavItem[] = [
   { labelKey: "nav.dashboard", to: "/", icon: "grid" },
   { labelKey: "nav.streams", to: "/streams", icon: "radio" },
-  { labelKey: "nav.platforms", to: "/platforms", icon: "key" },
+  { labelKey: "nav.platforms", to: "/platforms", icon: "key", badge: "BETA" },
   { labelKey: "nav.telemetry", to: "/telemetry", icon: "activity" },
   { labelKey: "nav.signalTest", to: "/signal-test", icon: "wifi" },
   { labelKey: "nav.diagnostics", to: "/diagnostics", icon: "terminal" },
@@ -156,6 +157,15 @@ export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
                       >
                         <NavIcon name={item.icon} />
                         <span className={`menu-item-text ${collapsed ? "xl:hidden" : ""}`}>{t(item.labelKey)}</span>
+                        {item.badge && (
+                          <span
+                            className={`ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-brand-600 uppercase dark:bg-brand-500/15 dark:text-brand-300 ${
+                              collapsed ? "xl:hidden" : ""
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );

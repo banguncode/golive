@@ -37,5 +37,5 @@ ENV GOLIVE_ADDR=:7474 \
 EXPOSE 7474
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:7474/api/health || exit 1
+  CMD wget -qO- http://127.0.0.1:7474/up || exit 1
 ENTRYPOINT ["golive"]

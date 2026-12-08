@@ -20,6 +20,7 @@ import (
 	laravel "go.laravel.com"
 	lconfig "go.laravel.com/config"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -120,6 +121,7 @@ func (s *Server) ConfigureMiddleware(m *laravel.Middleware, _ *lconfig.Config) {
 	if s.cfg.TrustProxy {
 		m.Proxies = []string{"*"}
 	}
+	m.Remove(middleware.TrustHosts{}, middleware.SecurityHeaders{})
 	m.Global.Append(
 		web.WrapMiddleware(s.recoverer),
 		web.WrapMiddleware(s.accessLog),

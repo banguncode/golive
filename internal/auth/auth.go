@@ -224,12 +224,21 @@ func RequireAdmin(next http.HandlerFunc) http.HandlerFunc {
 }
 
 // ClientIP returns the caller address, honouring Cloudflare and proxy headers
-// only when GOLIVE_TRUST_PROXY is enabled.
+// when GOLIVE_TRUST_PROXY is enabled or when the direct peer is a private or
+// loopback reverse-proxy address (such as Docker cloudflared or local nginx).
 func (s *Service) ClientIP(r *http.Request) string {
-	if s.proxy {
-		if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
-			if ip := net.ParseIP(cf); ip != nil {
-				return ip.String()
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	peer := net.ParseIP(host)
+	trustedPeer := s.proxy || (peer != nil && (peer.IsLoopback() || peer.IsPrivate()))
+	if trustedPeer {
+		for _, hdr := range []string{"CF-Connecting-IP", "True-Client-IP", "X-Real-IP"} {
+			if raw := strings.TrimSpace(r.Header.Get(hdr)); raw != "" {
+				if ip := net.ParseIP(raw); ip != nil {
+					return ip.String()
+				}
 			}
 		}
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
@@ -238,15 +247,6 @@ func (s *Service) ClientIP(r *http.Request) string {
 				return ip.String()
 			}
 		}
-		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
-			if ip := net.ParseIP(xri); ip != nil {
-				return ip.String()
-			}
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
 	}
 	return host
 }

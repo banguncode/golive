@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode"
 
-	"golang.org/x/crypto/bcrypt"
+	"go.laravel.com/hash"
 
 	"github.com/rum/golive/internal/store"
 )
@@ -46,22 +46,23 @@ func New(st *store.Store, ttl time.Duration, secureCookies, trustProxy bool) *Se
 	return &Service{st: st, ttl: ttl, secure: secureCookies, proxy: trustProxy}
 }
 
-// HashPassword derives a bcrypt hash.
+var defaultHasher = hash.Hasher{Rounds: 12}
+
+// HashPassword derives a bcrypt hash using Laravel Go's hash package.
 func HashPassword(pw string) (string, error) {
-	b, err := bcrypt.GenerateFromPassword([]byte(pw), 12)
-	return string(b), err
+	return defaultHasher.Make(pw)
 }
 
-// CheckPassword compares a password with a stored hash.
-func CheckPassword(hash, pw string) bool {
-	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(pw)) == nil
+// CheckPassword compares a password with a stored bcrypt hash.
+func CheckPassword(hashed, pw string) bool {
+	return hash.Check(pw, hashed)
 }
 
 // dummyHash equalizes timing for unknown usernames.
-var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("golive-timing-pad"), 12)
+var dummyHash, _ = defaultHasher.Make("golive-timing-pad")
 
 // BurnPasswordCheck spends the cost of one comparison.
-func BurnPasswordCheck(pw string) { _ = bcrypt.CompareHashAndPassword(dummyHash, []byte(pw)) }
+func BurnPasswordCheck(pw string) { _ = hash.Check(pw, dummyHash) }
 
 // ValidatePassword enforces the password policy.
 func ValidatePassword(pw string) error {

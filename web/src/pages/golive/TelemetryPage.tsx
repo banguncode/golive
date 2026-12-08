@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { usePage } from "@inertiajs/react";
 import type { ApexOptions } from "apexcharts";
 import { api, type LogLine, type StreamRecord, type Telemetry, type TelemetrySample } from "@/lib/api";
 import { useEvents } from "@/context/EventsContext";
@@ -15,9 +15,9 @@ import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 export function TelemetryPage() {
   const { t } = useI18n();
-  const [params, setParams] = useSearchParams();
+  const { url } = usePage();
   const [streams, setStreams] = useState<StreamRecord[]>([]);
-  const [selectedId, setSelectedId] = useState(params.get("stream") || "");
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(url.split("?")[1] || "").get("stream") || "");
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [samples, setSamples] = useState<TelemetrySample[]>([]);
   const [logs, setLogs] = useState<LogLine[]>([]);
@@ -104,7 +104,7 @@ export function TelemetryPage() {
 
   const onSelect = (id: string) => {
     setSelectedId(id);
-    setParams(id ? { stream: id } : {});
+    window.history.replaceState(null, "", id ? `/telemetry?stream=${encodeURIComponent(id)}` : "/telemetry");
   };
 
   return (

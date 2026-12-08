@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, usePage } from "@inertiajs/react";
 import {
   api,
   type BgmItem,
@@ -45,13 +45,13 @@ const emptyForm: StreamInput = {
 
 export function StreamsPage() {
   const { t } = useI18n();
-  const [params, setParams] = useSearchParams();
+  const { url } = usePage();
   const [streams, setStreams] = useState<StreamRecord[]>([]);
   const [options, setOptions] = useState<OptionsCatalog | null>(null);
   const [bgmFiles, setBgmFiles] = useState<BgmItem[]>([]);
   const [platformAccounts, setPlatformAccounts] = useState<PlatformAccount[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
-  const [search, setSearch] = useState(params.get("q") || "");
+  const [search, setSearch] = useState(() => new URLSearchParams(url.split("?")[1] || "").get("q") || "");
   const [error, setError] = useState("");
   const [modalError, setModalError] = useState("");
   const [modalNotice, setModalNotice] = useState("");
@@ -86,7 +86,8 @@ export function StreamsPage() {
   }, [load]);
 
   useEffect(() => {
-    const acctId = params.get("account");
+    const query = new URLSearchParams(window.location.search);
+    const acctId = query.get("account");
     if (!acctId || platformAccounts.length === 0) return;
     const acct = platformAccounts.find((a) => a.id === acctId);
     if (!acct) return;
@@ -103,10 +104,10 @@ export function StreamsPage() {
       streamKey: "",
     });
     setModalOpen(true);
-    const next = new URLSearchParams(params);
-    next.delete("account");
-    setParams(next, { replace: true });
-  }, [params, setParams, platformAccounts]);
+    query.delete("account");
+    const qs = query.toString();
+    window.history.replaceState(null, "", qs ? `/streams?${qs}` : "/streams");
+  }, [platformAccounts]);
 
   const mergedStreams = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -322,7 +323,7 @@ export function StreamsPage() {
                               Start
                             </Button>
                           )}
-                          <Link to={`/telemetry?stream=${encodeURIComponent(s.id)}`}>
+                          <Link href={`/telemetry?stream=${encodeURIComponent(s.id)}`}>
                             <Button size="sm" variant="outline">Telemetry</Button>
                           </Link>
                           <Button size="sm" variant="outline" disabled={running} onClick={() => openEdit(s)}>

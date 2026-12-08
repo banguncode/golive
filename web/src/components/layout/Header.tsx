@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, router } from "@inertiajs/react";
 import { useAuth } from "@/context/AuthContext";
 import { useEvents } from "@/context/EventsContext";
 import { useI18n, type Lang } from "@/context/I18nContext";
@@ -20,7 +20,6 @@ export function Header({ onToggleSidebar }: HeaderProps) {
   const { darkMode, toggleDarkMode } = useTheme();
   const { lang, setLang, t } = useI18n();
   const { connected, notifications, unreadCount, markAllRead, clearNotifications } = useEvents();
-  const navigate = useNavigate();
 
   const [openMenu, setOpenMenu] = useState<"notif" | "user" | null>(null);
   const [langSubOpen, setLangSubOpen] = useState(false);
@@ -56,15 +55,15 @@ export function Header({ onToggleSidebar }: HeaderProps) {
     e.preventDefault();
     const q = query.trim().toLowerCase();
     if (!q) return;
-    if (q.includes("stream")) navigate("/streams");
-    else if (q.includes("plat") || q.includes("chan") || q.includes("tiktok") || q.includes("shopee")) navigate("/platforms");
-    else if (q.includes("tel")) navigate("/telemetry");
-    else if (q.includes("loop") || q.includes("hls") || q.includes("sig") || q.includes("probe")) navigate("/signal-test");
-    else if (q.includes("log") || q.includes("diag")) navigate("/diagnostics");
-    else if (q.includes("hist")) navigate("/history");
-    else if (q.includes("bgm") || q.includes("audio")) navigate("/bgm");
-    else if (q.includes("prof") || q.includes("set")) navigate("/profile");
-    else navigate(`/streams?q=${encodeURIComponent(query.trim())}`);
+    if (q.includes("stream")) router.visit("/streams");
+    else if (q.includes("plat") || q.includes("chan") || q.includes("tiktok") || q.includes("shopee")) router.visit("/platforms");
+    else if (q.includes("tel")) router.visit("/telemetry");
+    else if (q.includes("loop") || q.includes("hls") || q.includes("sig") || q.includes("probe")) router.visit("/signal-test");
+    else if (q.includes("log") || q.includes("diag")) router.visit("/diagnostics");
+    else if (q.includes("hist")) router.visit("/history");
+    else if (q.includes("bgm") || q.includes("audio")) router.visit("/bgm");
+    else if (q.includes("prof") || q.includes("set")) router.visit("/profile");
+    else router.visit(`/streams?q=${encodeURIComponent(query.trim())}`);
   };
 
   const activeLang = languages.find((l) => l.code === lang) ?? languages[0];
@@ -207,7 +206,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                   )}
                 </div>
                 <Link
-                  to="/diagnostics"
+                  href="/diagnostics"
                   onClick={() => setOpenMenu(null)}
                   className="mt-2 block rounded-lg border border-gray-200 py-2 text-center text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.04]"
                 >
@@ -267,7 +266,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
                 <div className="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700" />
 
                 <Link
-                  to="/profile"
+                  href="/profile"
                   role="menuitem"
                   onClick={() => {
                     setOpenMenu(null);

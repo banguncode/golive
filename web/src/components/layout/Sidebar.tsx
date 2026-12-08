@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, usePage } from "@inertiajs/react";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n, type MessageKey } from "@/context/I18nContext";
 
@@ -99,7 +99,8 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
 }
 
 export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
-  const { pathname } = useLocation();
+  const { url } = usePage();
+  const pathname = url.split("?")[0];
   const { user } = useAuth();
   const { t } = useI18n();
 
@@ -124,7 +125,7 @@ export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
         } ${collapsed ? "w-72.5 xl:w-22.5" : "w-72.5"}`}
       >
         <div className={`sidebar-header flex items-center gap-2 py-7 ${collapsed ? "xl:justify-center" : "justify-between"}`}>
-          <Link to="/" onClick={onClose} className="flex items-center gap-2.5">
+          <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
             <img className="size-8 shrink-0" src="/images/logo/logo-icon.svg" alt="GoLive" />
             <span className={`text-xl font-bold tracking-tight text-gray-900 dark:text-white ${collapsed ? "xl:hidden" : ""}`}>
               GoLive
@@ -149,7 +150,7 @@ export function Sidebar({ open, collapsed, onClose }: SidebarProps) {
                   return (
                     <li key={item.to}>
                       <Link
-                        to={item.to}
+                        href={item.to}
                         onClick={onClose}
                         className={`menu-item ${isActive(item.to) ? "menu-item-active" : "menu-item-inactive"} ${
                           collapsed ? "xl:justify-center" : ""

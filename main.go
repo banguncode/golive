@@ -1,4 +1,4 @@
-// Command golive runs the live stream relay server.
+// Command golive runs the GoLive live stream relay platform on Laravel Go.
 package main
 
 import (
@@ -13,6 +13,9 @@ import (
 	"syscall"
 	"time"
 
+	laravel "go.laravel.com"
+
+	"github.com/rum/golive/bootstrap"
 	"github.com/rum/golive/internal/auth"
 	"github.com/rum/golive/internal/config"
 	"github.com/rum/golive/internal/httpapi"
@@ -67,61 +70,26 @@ func run() error {
 		UI: webui.FS(), Version: version,
 	})
 
-	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           api.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       60 * time.Second,
-		WriteTimeout:      60 * time.Second,
-		IdleTimeout:       120 * time.Second,
-		MaxHeaderBytes:    1 << 16,
+	app, err := laravel.New(bootstrap.Options(cfg, st, api, log))
+	if err != nil {
+		return fmt.Errorf("init laravel app: %w", err)
 	}
+	defer func() { _ = app.Close() }()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	go maintenance(ctx, cfg, st, log)
 
-	errc := make(chan error, 1)
-	go func() {
-		log.Info("listening", "addr", cfg.Addr, "version", version, "env", cfg.Env)
-		errc <- srv.ListenAndServe()
-	}()
-
-	select {
-	case err := <-errc:
-		if !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
-	case <-ctx.Done():
-		log.Info("shutting down")
-	}
+	log.Info("listening", "addr", cfg.Addr, "version", version, "env", cfg.Env, "framework", "laravel-go-"+laravel.Version)
+	err = app.Serve(ctx, cfg.Addr)
 
 	shutCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	mgr.Shutdown(shutCtx)
-	return srv.Shutdown(shutCtx)
-}
 
-func maintenance(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Logger) {
-	t := time.NewTicker(time.Hour)
-	defer t.Stop()
-	sweep := func() {
-		if n, err := st.PurgeExpiredSessions(ctx); err == nil && n > 0 {
-			log.Info("purged expired sessions", "count", n)
-		}
-		if n, err := st.PurgeLogs(ctx, cfg.LogRetention); err == nil && n > 0 {
-			log.Info("purged old logs", "count", n)
-		}
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
 	}
-	sweep()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			sweep()
-		}
-	}
+	return nil
 }
 
 func newLogger(cfg *config.Config) *slog.Logger {

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@inertiajs/react";
 import { Button } from "@/components/ui/Button";
 
 export function NotFoundPage() {
@@ -10,7 +10,7 @@ export function NotFoundPage() {
       <p className="mb-6 max-w-md text-sm text-gray-500 dark:text-gray-400">
         The page you requested does not exist or has been moved.
       </p>
-      <Link to="/">
+      <Link href="/">
         <Button variant="primary">Back to Dashboard</Button>
       </Link>
     </div>

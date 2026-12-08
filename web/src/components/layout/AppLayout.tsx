@@ -1,9 +1,8 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { useState, type ReactNode } from "react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 
-export function AppLayout() {
+export function AppLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -21,7 +20,7 @@ export function AppLayout() {
       <div className="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
         <Header onToggleSidebar={handleToggle} />
         <main id="main-content" className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 pb-16 md:p-6">
-          <Outlet />
+          {children}
         </main>
       </div>
     </div>

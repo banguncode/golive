@@ -9,11 +9,15 @@ FROM golang:1.27-alpine AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
-COPY cmd/ ./cmd/
+COPY main.go ./
+COPY bootstrap/ ./bootstrap/
+COPY database/ ./database/
+COPY resources/ ./resources/
+COPY routes/ ./routes/
 COPY internal/ ./internal/
 COPY --from=web /src/internal/webui/dist ./internal/webui/dist
 ARG VERSION=dev
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/golive ./cmd/golive
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/golive .
 
 FROM mwader/static-ffmpeg:latest AS ffmpeg
 

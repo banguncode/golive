@@ -4,53 +4,61 @@ package store
 import (
 	"context"
 	"database/sql"
-	"embed"
 	"errors"
 	"fmt"
 	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"go.laravel.com/db"
+	"go.laravel.com/db/postgres"
+
+	"github.com/rum/golive/database"
 )
 
-//go:embed migrations/*.sql
-var migrationFS embed.FS
-
-// Store wraps the PostgreSQL handle and exposes typed queries.
+// Store wraps the Laravel Go PostgreSQL database handle and exposes typed queries.
 type Store struct {
-	db *sql.DB
+	ldb *db.DB
+	db  *sql.DB
 }
 
-// Open connects to PostgreSQL, verifies connectivity, and runs pending migrations.
+// Open connects to PostgreSQL via Laravel Go's postgres driver, verifies
+// connectivity, and runs pending migrations.
 func Open(dsn string) (*Store, error) {
 	if dsn == "" {
 		return nil, errors.New("store: GOLIVE_DATABASE_URL is required")
 	}
-	db, err := sql.Open("pgx", dsn)
+	ldb, err := db.Open(db.Config{
+		URL:            dsn,
+		MaxConnections: 20,
+		IdleTimeout:    5 * time.Minute,
+		MaxLifetime:    30 * time.Minute,
+		Name:           "default",
+	}, postgres.Driver)
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(20)
-	db.SetMaxIdleConns(5)
-	db.SetConnMaxLifetime(30 * time.Minute)
+	pool := ldb.Pool()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := db.PingContext(ctx); err != nil {
-		db.Close()
+	if err := pool.PingContext(ctx); err != nil {
+		_ = ldb.Close()
 		return nil, err
 	}
-	s := &Store{db: db}
+	s := &Store{ldb: ldb, db: pool}
 	if err := s.migrate(ctx); err != nil {
-		db.Close()
+		_ = ldb.Close()
 		return nil, err
 	}
 	return s, nil
 }
 
+// DB returns the underlying Laravel Go database handle.
+func (s *Store) DB() *db.DB { return s.ldb }
+
 // Close releases the database handle.
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error { return s.ldb.Close() }
 
 // Ping verifies database connectivity.
 func (s *Store) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }
@@ -60,7 +68,7 @@ func (s *Store) migrate(ctx context.Context) error {
 		version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`); err != nil {
 		return err
 	}
-	entries, err := migrationFS.ReadDir("migrations")
+	entries, err := database.Migrations.ReadDir("migrations")
 	if err != nil {
 		return err
 	}
@@ -77,7 +85,7 @@ func (s *Store) migrate(ctx context.Context) error {
 		if n > 0 {
 			continue
 		}
-		body, err := migrationFS.ReadFile("migrations/" + name)
+		body, err := database.Migrations.ReadFile("migrations/" + name)
 		if err != nil {
 			return err
 		}

@@ -17,7 +17,7 @@ import (
 
 	"go.laravel.com/hash"
 
-	"github.com/rum/golive/internal/store"
+	"github.com/banguncode/golive/internal/store"
 )
 
 // CookieName is the session cookie name.

@@ -1,4 +1,4 @@
-module github.com/rum/golive
+module github.com/banguncode/golive
 
 go 1.27.4
 

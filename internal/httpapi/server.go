@@ -24,14 +24,14 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/config"
-	"github.com/rum/golive/internal/media"
-	"github.com/rum/golive/internal/relay"
-	"github.com/rum/golive/internal/secret"
-	"github.com/rum/golive/internal/store"
-	"github.com/rum/golive/internal/webui"
-	"github.com/rum/golive/resources"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/config"
+	"github.com/banguncode/golive/internal/media"
+	"github.com/banguncode/golive/internal/relay"
+	"github.com/banguncode/golive/internal/secret"
+	"github.com/banguncode/golive/internal/store"
+	"github.com/banguncode/golive/internal/webui"
+	"github.com/banguncode/golive/resources"
 )
 
 // Server wires every dependency of the Laravel Go HTTP layer.

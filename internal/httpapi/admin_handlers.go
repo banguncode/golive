@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/rum/golive/internal/auth"
+	"github.com/banguncode/golive/internal/auth"
 )
 
 func (s *Server) handleUserList(w http.ResponseWriter, r *http.Request) {

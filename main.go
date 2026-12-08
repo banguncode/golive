@@ -15,14 +15,14 @@ import (
 
 	laravel "go.laravel.com"
 
-	"github.com/rum/golive/bootstrap"
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/config"
-	"github.com/rum/golive/internal/httpapi"
-	"github.com/rum/golive/internal/relay"
-	"github.com/rum/golive/internal/secret"
-	"github.com/rum/golive/internal/store"
-	"github.com/rum/golive/internal/webui"
+	"github.com/banguncode/golive/bootstrap"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/config"
+	"github.com/banguncode/golive/internal/httpapi"
+	"github.com/banguncode/golive/internal/relay"
+	"github.com/banguncode/golive/internal/secret"
+	"github.com/banguncode/golive/internal/store"
+	"github.com/banguncode/golive/internal/webui"
 )
 
 // version is overridden at build time with -ldflags.

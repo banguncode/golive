@@ -22,12 +22,12 @@ import (
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/config"
-	"github.com/rum/golive/internal/httpapi"
-	"github.com/rum/golive/internal/relay"
-	"github.com/rum/golive/internal/secret"
-	"github.com/rum/golive/internal/store"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/config"
+	"github.com/banguncode/golive/internal/httpapi"
+	"github.com/banguncode/golive/internal/relay"
+	"github.com/banguncode/golive/internal/secret"
+	"github.com/banguncode/golive/internal/store"
 )
 
 type env struct {

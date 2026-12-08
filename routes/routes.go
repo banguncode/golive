@@ -5,7 +5,7 @@ import (
 	lconfig "go.laravel.com/config"
 	"go.laravel.com/routing"
 
-	"github.com/rum/golive/internal/httpapi"
+	"github.com/banguncode/golive/internal/httpapi"
 )
 
 // Web registers all server-rendered Inertia v3 browser routes.

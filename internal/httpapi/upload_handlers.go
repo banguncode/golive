@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rum/golive/internal/auth"
+	"github.com/banguncode/golive/internal/auth"
 )
 
 var avatarName = regexp.MustCompile(`^[a-f0-9]{32}\.(png|jpg|gif|webp)$`)

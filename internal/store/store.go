@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 
-	"github.com/rum/golive/database"
+	"github.com/banguncode/golive/database"
 )
 
 // Store wraps the Laravel Go PostgreSQL database handle and exposes typed queries.

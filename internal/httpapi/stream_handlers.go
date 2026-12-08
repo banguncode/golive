@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/media"
-	"github.com/rum/golive/internal/platform"
-	"github.com/rum/golive/internal/relay"
-	"github.com/rum/golive/internal/secret"
-	"github.com/rum/golive/internal/store"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/media"
+	"github.com/banguncode/golive/internal/platform"
+	"github.com/banguncode/golive/internal/relay"
+	"github.com/banguncode/golive/internal/secret"
+	"github.com/banguncode/golive/internal/store"
 )
 
 type streamInput struct {

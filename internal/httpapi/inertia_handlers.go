@@ -8,8 +8,8 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/webui"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/webui"
 )
 
 func (s *Server) inertiaShare(r *web.Request) (inertia.Props, error) {

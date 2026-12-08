@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/store"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/store"
 )
 
 type credentials struct {

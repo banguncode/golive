@@ -11,11 +11,11 @@ import (
 	laravel "go.laravel.com"
 	lconfig "go.laravel.com/config"
 
-	"github.com/rum/golive/internal/config"
-	"github.com/rum/golive/internal/httpapi"
-	"github.com/rum/golive/internal/store"
-	"github.com/rum/golive/resources"
-	"github.com/rum/golive/routes"
+	"github.com/banguncode/golive/internal/config"
+	"github.com/banguncode/golive/internal/httpapi"
+	"github.com/banguncode/golive/internal/store"
+	"github.com/banguncode/golive/resources"
+	"github.com/banguncode/golive/routes"
 )
 
 // Options builds the laravel.Options used to construct and run GoLive.

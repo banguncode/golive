@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/media"
-	"github.com/rum/golive/internal/platform"
-	"github.com/rum/golive/internal/relay"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/media"
+	"github.com/banguncode/golive/internal/platform"
+	"github.com/banguncode/golive/internal/relay"
 )
 
 type probeRequest struct {

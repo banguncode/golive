@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/rum/golive/internal/auth"
-	"github.com/rum/golive/internal/config"
-	"github.com/rum/golive/internal/webui"
+	"github.com/banguncode/golive/internal/auth"
+	"github.com/banguncode/golive/internal/config"
+	"github.com/banguncode/golive/internal/webui"
 )
 
 func TestInertiaRootTemplateRenders(t *testing.T) {

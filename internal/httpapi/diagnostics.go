@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rum/golive/internal/media"
+	"github.com/banguncode/golive/internal/media"
 )
 
 type check struct {

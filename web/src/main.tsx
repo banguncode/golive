@@ -76,3 +76,11 @@ void createInertiaApp({
     color: "#465FFF",
   },
 });
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+      // Ignore registration failures on unsupported or restricted contexts.
+    });
+  });
+}

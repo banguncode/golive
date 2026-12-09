@@ -106,8 +106,16 @@ func (s *Server) staticHandler() http.Handler {
 			return
 		}
 		if info, err := fs.Stat(s.ui, p); err == nil && !info.IsDir() {
-			if strings.HasPrefix(p, "assets/") {
+			switch {
+			case strings.HasPrefix(p, "assets/"):
 				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			case p == "sw.js":
+				w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-cache")
+				w.Header().Set("Service-Worker-Allowed", "/")
+			case p == "manifest.webmanifest":
+				w.Header().Set("Content-Type", "application/manifest+json; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-cache")
 			}
 			fileSrv.ServeHTTP(w, r)
 			return

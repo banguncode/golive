@@ -230,10 +230,13 @@ func (s *Server) RegisterWebRoutes(r *routing.Router, _ *lconfig.Config) {
 	})
 }
 
-// RegisterBareRoutes mounts static asset and avatar routes.
+// RegisterBareRoutes mounts static asset, PWA, and avatar routes.
 func (s *Server) RegisterBareRoutes(r *routing.Router, _ *lconfig.Config) {
 	r.Get("/avatars/{file}", wrap(s.handleAvatar)).Name("avatars.show")
 	static := web.WrapHandler(s.staticHandler())
+	r.Get("/manifest.webmanifest", static)
+	r.Get("/sw.js", static)
+	r.Get("/offline.html", static)
 	r.Get("/assets/{path...}", static)
 	r.Get("/images/{path...}", static)
 }
@@ -247,8 +250,8 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "+
-			"script-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; "+
-			"frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+			"script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; "+
+			"manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 		if s.cfg.SecureCookies {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}

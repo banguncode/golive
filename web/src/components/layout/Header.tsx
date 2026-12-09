@@ -10,6 +10,11 @@ interface HeaderProps {
   onToggleSidebar: () => void;
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 const languages: { code: Lang; name: string; flag: string }[] = [
   { code: "en", name: "English", flag: "/images/flag/flag-us.svg" },
   { code: "id", name: "Bahasa Indonesia", flag: "/images/flag/flag-id.svg" },
@@ -24,8 +29,34 @@ export function Header({ onToggleSidebar }: HeaderProps) {
   const [openMenu, setOpenMenu] = useState<"notif" | "user" | null>(null);
   const [langSubOpen, setLangSubOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const rightRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setInstallPrompt(null);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === "accepted") {
+      setInstallPrompt(null);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -121,6 +152,27 @@ export function Header({ onToggleSidebar }: HeaderProps) {
           <Badge color={connected ? "success" : "gray"} size="sm" className="hidden md:inline-flex">
             {connected ? t("header.sseLive") : t("header.sseOffline")}
           </Badge>
+
+          {installPrompt && (
+            <button
+              type="button"
+              onClick={handleInstallApp}
+              aria-label="Install GoLive app"
+              title="Install GoLive app"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] border border-brand-200 bg-brand-50 px-3 text-xs font-medium text-brand-700 shadow-theme-xs transition-all hover:bg-brand-100 lg:h-11 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/25"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span className="hidden sm:inline">Install</span>
+            </button>
+          )}
 
           <button
             type="button"

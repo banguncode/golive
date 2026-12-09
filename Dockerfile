@@ -1,4 +1,4 @@
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.version=
 
 FROM mwader/static-ffmpeg:latest AS ffmpeg
 
-FROM alpine:3.21
+FROM alpine:3.25
 RUN apk add --no-cache chromium xz gcompat ca-certificates tzdata \
   && addgroup -S golive && adduser -S -G golive golive \
   && mkdir -p /data && chown -R golive:golive /data
